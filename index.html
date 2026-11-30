@@ -1956,6 +1956,74 @@
     #rankView > .panel, #pmView > .panel, #izView > .panel, #adView > * { animation: none !important; }
     #v12Prog { display: none; }
   }
+
+  /* ===================== LAPISAN v13 — animasi & sentuhan tambahan =====================
+     Murni tambahan di akhir CSS (blok ini bisa dihapus utuh tanpa efek ke bagian lain).
+     Hanya transform/opacity, tanpa blur. Mati total bila "kurangi gerakan" atau html.v13-lite. */
+  @keyframes v13Bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes v13Pop { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes v13Rip { to { transform: scale(2.8); opacity: 0; } }
+  @keyframes v13Spin { to { transform: rotate(360deg); } }
+
+  /* batang hadir tumbuh dari kiri */
+  .hc-bar i { transform-origin: 0 50%; animation: v13Bar .85s cubic-bezier(.2,.7,.2,1) backwards; }
+
+  /* cincin progres mengelilingi ikon kartu hadir (nilai --p diisi skrip dari aria-valuenow) */
+  .hc-ic { position: relative; }
+  .hc-ic::before { content: ""; position: absolute; inset: -5px; border-radius: 16px; padding: 3px; pointer-events: none;
+    background: conic-gradient(var(--gold-lt, #d9b06a) calc(var(--p, 0) * 1%), rgba(255,255,255,.16) 0);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .hc.off .hc-ic::before { display: none; }
+
+  /* umpan balik sentuh (layar sentuh saja) */
+  @media (hover: none) {
+    .stats .stat, .kal-c, .seg button, .pm-btn, .more, .pagenav button, .per-nav, .chip-t, .rk-row, .kal-nav button {
+      transition: transform .14s cubic-bezier(.2,.7,.2,1);
+    }
+    .stats .stat:active, .kal-c:active, .seg button:active, .pm-btn:not(:disabled):active, .more:active,
+    .pagenav button:not(:disabled):active, .per-nav:active, .chip-t:active, .kal-nav button:not(:disabled):active { transform: scale(.96); }
+  }
+  /* ripple tombol utama */
+  .pm-btn { position: relative; overflow: hidden; }
+  .v13-rip { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: none;
+    background: rgba(255,255,255,.45); animation: v13Rip .55s ease-out forwards; }
+
+  /* ikon kecil pada status (tambahan selain warna) */
+  .tablebox .chip.ok::before, .dt .chip.ok::before { content: "✓\00a0"; font-weight: 800; }
+  .tablebox .chip.late::before, .dt .chip.late::before { content: "!\00a0"; font-weight: 800; }
+  .tablebox .chip.early::before, .dt .chip.early::before { content: "↤\00a0"; font-weight: 800; }
+  .tablebox .chip.ot::before, .dt .chip.ot::before { content: "+\00a0"; font-weight: 800; }
+  .tablebox .chip.abs::before, .dt .chip.abs::before { content: "✕\00a0"; font-weight: 800; }
+
+  /* kalender: sel muncul bertahap, hanya saat periode berganti (kelas v13-fresh dipasang skrip sesaat) */
+  .kal-grid.v13-fresh .kal-c { animation: v13Pop .4s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 14ms); }
+
+  /* peringkat: tiga teratas disorot, baris & batang masuk bertahap sekali saat tab dibuka */
+  .rk-no.m1, .rk-no.m2, .rk-no.m3 { position: relative; }
+  .rk-no.m1::after { content: "♛"; position: absolute; top: -11px; right: -5px; font-size: 14px; line-height: 1; color: #b8893b; }
+  .rk-row:has(.rk-no.m1) { background: linear-gradient(90deg, rgba(253,230,138,.32), transparent 72%); }
+  .rk-row:has(.rk-no.m2) { background: linear-gradient(90deg, rgba(203,213,225,.34), transparent 72%); }
+  .rk-row:has(.rk-no.m3) { background: linear-gradient(90deg, rgba(253,186,116,.28), transparent 72%); }
+  #rankView.v13-fresh .rk-row, #rankView.v13-fresh .rk-sum > div { animation: v13Pop .45s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+  #rankView.v13-fresh .rk-bar i { transform-origin: 0 50%; animation: v13Bar .8s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 35ms + 120ms); }
+
+  /* tarik untuk muat ulang (HP) */
+  html { overscroll-behavior-y: contain; }
+  #v13Ptr { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 320; width: 38px; height: 38px; margin-left: -19px;
+    display: grid; place-items: center; border-radius: 50%; background: var(--surface); color: var(--brand); border: 1px solid var(--line);
+    box-shadow: 0 6px 18px rgba(20,33,61,.18); font-size: 18px; font-weight: 700; pointer-events: none; opacity: 0; transform: translate3d(0, -60px, 0); }
+  #v13Ptr.spin b { display: block; animation: v13Spin .8s linear infinite; }
+  #v13Ptr.ready { color: var(--gold-ink, var(--brand)); }
+  :root[data-theme="dark"] #v13Ptr { color: var(--gold-ink, #e0b873); }
+  @media (min-width: 761px) { #v13Ptr { display: none; } }
+
+  html.v13-lite .hc-bar i, html.v13-lite .kal-grid.v13-fresh .kal-c, html.v13-lite #rankView.v13-fresh .rk-row,
+  html.v13-lite #rankView.v13-fresh .rk-sum > div, html.v13-lite #rankView.v13-fresh .rk-bar i { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .hc-bar i, .kal-grid.v13-fresh .kal-c, #rankView.v13-fresh .rk-row, #rankView.v13-fresh .rk-sum > div, #rankView.v13-fresh .rk-bar i, .v13-rip { animation: none !important; }
+    #v13Ptr { display: none; }
+  }
 </style>
 <script src="/_aistudio-iframe.js?v=29045eb3"></script></head>
 <body>
@@ -2607,7 +2675,7 @@
   // Tempel URL Web App dari Apps Script di antara tanda kutip.
   // Contoh: 'https://script.google.com/macros/s/XXXX/exec'
   // ============================================================
-  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbze4_HgeSCnh1MGBzeOpgUefJ2DY1WCICxCwrGTotA_W6l9rN28zaPjq-jhxNv8MlPGwQ/exec';
+  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxkKGe-TmcWp4rLfnrhjsF4Dr4dzjUPy1degN5v517ZIZy53808YTuZQyvhPuIjIEpHDQ/exec';
   // ============================================================
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -6552,5 +6620,162 @@ window.comboArrowAktif = function (inp) { return document.activeElement === inp 
   window.addEventListener('resize', function () { if (!sraf) sraf = requestAnimationFrame(upd); }, { passive: true });
 })();
 </script>
+<script>
+/* Lapisan v13: cincin kehadiran, count-up ringkasan peringkat, ripple, haptic, animasi kalender/peringkat, tarik-untuk-muat-ulang, geser-tutup panel.
+   Semua dibungkus try/catch & hanya MENAMBAH (tidak mengubah fungsi lama). */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  var root = document.documentElement;
+  var reduce = false, lite = false;
+  try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  try { lite = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 2); } catch (e) {}
+  if (lite || reduce) root.classList.add('v13-lite');
+  var anim = !(lite || reduce);
+
+  /* 1. count-up: hanya angka bulat murni; teks seperti "2 jam 5 mnt" tidak disentuh */
+  var prev = {};
+  function countUp(el, key) {
+    if (!el) return;
+    var t = (el.textContent || '').trim();
+    if (!/^\d{1,6}$/.test(t)) return;
+    var to = +t, from = prev[key];
+    prev[key] = to;
+    if (!anim) return;
+    if (from === undefined) from = 0;
+    if (from === to) return;
+    var t0 = 0, dur = 600;
+    function step(ts) {
+      if (!el.isConnected) return;
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = p >= 1 ? String(to) : String(Math.round(from + (to - from) * e));
+      if (p < 1) requestAnimationFrame(step);
+    }
+    el.textContent = String(from);
+    requestAnimationFrame(step);
+  }
+  function watch(id, fn) {
+    var n = $(id); if (!n || !window.MutationObserver) return;
+    new MutationObserver(function () { try { fn(n); } catch (e) {} }).observe(n, { childList: true });   // tanpa subtree: perubahan teks oleh animasi tidak memicu ulang
+  }
+  watch('hadirCard', function (n) {
+    var bar = n.querySelector('.hc-bar'), ic = n.querySelector('.hc-ic');
+    if (bar && ic) ic.style.setProperty('--p', String(+bar.getAttribute('aria-valuenow') || 0));
+  });
+
+  /* 2. kalender: sel muncul bertahap hanya saat periode/bulan berganti */
+  var lastKal = '';
+  watch('tableBox', function (n) {
+    var k = n.querySelector('.kal'); if (!k) { lastKal = ''; return; }
+    var b = k.querySelector('.kal-head b'), key = b ? b.textContent : '';
+    if (!anim || !key || key === lastKal) { lastKal = key; return; }
+    lastKal = key;
+    var g = k.querySelector('.kal-grid'); if (!g) return;
+    Array.prototype.forEach.call(g.querySelectorAll('.kal-c'), function (c, i) { c.style.setProperty('--i', String(i)); });
+    g.classList.add('v13-fresh');
+    setTimeout(function () { g.classList.remove('v13-fresh'); }, 1100);
+  });
+
+  /* 3. peringkat: animasi masuk sekali setiap tab dibuka */
+  var rv = $('rankView'), armed = false;
+  if (rv && window.MutationObserver) {
+    new MutationObserver(function () { if (!rv.hidden) armed = true; else { armed = false; rv.classList.remove('v13-fresh'); } }).observe(rv, { attributes: true, attributeFilter: ['hidden'] });
+    watch('rkBody', function (n) {
+      Array.prototype.forEach.call(n.querySelectorAll('.rk-sum > div'), function (d, i) { countUp(d.querySelector('b'), 'rk:' + i); });
+      if (!armed || !anim) return;
+      var rows = n.querySelectorAll('.rk-row'); if (!rows.length) return;
+      armed = false;
+      Array.prototype.forEach.call(rows, function (r, i) { r.style.setProperty('--i', String(Math.min(i, 12))); });
+      Array.prototype.forEach.call(n.querySelectorAll('.rk-sum > div'), function (d, i) { d.style.setProperty('--i', String(i)); });
+      rv.classList.add('v13-fresh');
+      setTimeout(function () { rv.classList.remove('v13-fresh'); }, 1600);
+    });
+  }
+
+  /* 4. ripple pada tombol utama (haptic menu sudah ada di kode bawaan) */
+  function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+  document.addEventListener('pointerdown', function (e) {
+    if (!anim) return;
+    var b = e.target.closest && e.target.closest('.pm-btn'); if (!b || b.disabled) return;
+    var r = b.getBoundingClientRect(), s = document.createElement('span');
+    s.className = 'v13-rip'; s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px';
+    b.appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 600);
+  }, { passive: true });
+
+  /* 5. tarik untuk muat ulang (HP, hanya tab Absensi, hanya di paling atas halaman) */
+  var ptr = document.createElement('div'); ptr.id = 'v13Ptr'; ptr.setAttribute('aria-hidden', 'true'); ptr.innerHTML = '<b>↻</b>'; document.body.appendChild(ptr);
+  var sy = 0, sx = 0, dy = 0, on = false, busy = false, TH = 72;
+  function dialogTerbuka() { return !!document.querySelector('.dt:not([hidden]), .kd:not([hidden]), .hd:not([hidden]), .sf-panel:not([hidden]), .pm-back:not([hidden])'); }
+  function scrollTop() { return window.pageYOffset || (document.scrollingElement ? document.scrollingElement.scrollTop : 0) || 0; }
+  function setPtr(d) {
+    var p = Math.min(1, d / TH);
+    ptr.style.opacity = String(p); ptr.style.transform = 'translate3d(0,' + (-60 + Math.min(d, 110) * .75) + 'px,0)';
+    ptr.firstChild.style.transform = 'rotate(' + (d * 3) + 'deg)'; ptr.classList.toggle('ready', d >= TH);
+  }
+  function resetPtr() { ptr.style.transition = 'transform .25s, opacity .25s'; ptr.style.opacity = '0'; ptr.style.transform = 'translate3d(0,-60px,0)'; setTimeout(function () { ptr.style.transition = ''; ptr.classList.remove('spin'); ptr.firstChild.style.transform = ''; }, 280); }
+  document.addEventListener('touchstart', function (e) {
+    on = false; dy = 0;
+    if (busy || e.touches.length !== 1 || window.innerWidth > 760) return;
+    var a = $('app'), btn = $('btnReload');
+    if (!a || a.hidden || !btn || btn.hidden || btn.disabled || scrollTop() > 0 || dialogTerbuka()) return;
+    if (e.target.closest && e.target.closest('.tablebox, .combo-list, input, select, textarea, #nav, .gr, .kal-grid')) return;
+    sy = e.touches[0].clientY; sx = e.touches[0].clientX; on = true;
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!on) return;
+    var t = e.touches[0], d = t.clientY - sy;
+    if (d <= 0 || Math.abs(t.clientX - sx) > d || scrollTop() > 0) { if (dy) resetPtr(); on = false; dy = 0; return; }
+    dy = d; setPtr(d);
+  }, { passive: true });
+  function akhir() {
+    if (!on) return; on = false;
+    if (dy >= TH && !busy) {
+      var btn = $('btnReload');
+      if (btn && !btn.disabled) {
+        busy = true; vib(12); ptr.classList.add('spin'); ptr.style.transition = 'transform .2s'; ptr.style.transform = 'translate3d(0,40px,0)'; ptr.style.opacity = '1';
+        btn.click();
+        var n = 0, iv = setInterval(function () { n++; if ((btn.disabled === false && n > 2) || n > 40) { clearInterval(iv); busy = false; resetPtr(); } }, 300);
+        dy = 0; return;
+      }
+    }
+    if (dy) resetPtr(); dy = 0;
+  }
+  document.addEventListener('touchend', akhir, { passive: true });
+  document.addEventListener('touchcancel', function () { if (on && dy) resetPtr(); on = false; dy = 0; }, { passive: true });
+
+  /* 6. geser ke bawah untuk menutup panel bawah (HP) */
+  ['kdPanel', 'hdPanel'].forEach(function (id) {
+    var p = $(id); if (!p) return;
+    var y0 = 0, x0 = 0, d = 0, t0 = 0, drag = false;
+    function bisaGeser(el) { for (; el && el !== p; el = el.parentNode) { if (el.scrollTop > 0) return false; } return p.scrollTop <= 0; }
+    p.addEventListener('touchstart', function (e) {
+      drag = false; d = 0;
+      if (window.innerWidth > 760 || e.touches.length !== 1 || !bisaGeser(e.target)) return;
+      if (e.target.closest && e.target.closest('input, select, textarea')) return;
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); drag = true;
+    }, { passive: true });
+    p.addEventListener('touchmove', function (e) {
+      if (!drag) return;
+      var t = e.touches[0], dd = t.clientY - y0;
+      if (dd <= 8 || Math.abs(t.clientX - x0) > dd) { if (d) { p.style.transform = ''; } d = 0; if (dd < -8) drag = false; return; }
+      d = dd; p.style.transition = 'none'; p.style.transform = 'translate3d(0,' + dd + 'px,0)';
+    }, { passive: true });
+    function end() {
+      if (!drag) return; drag = false;
+      var v = d / Math.max(1, Date.now() - t0);
+      p.style.transition = 'transform .2s cubic-bezier(.2,.7,.2,1)';
+      if (d > 110 || (d > 50 && v > .5)) {
+        var x = p.querySelector('.dt-x'); if (x) x.click();
+        setTimeout(function () { p.style.transition = ''; p.style.transform = ''; }, 260);
+      } else { p.style.transform = ''; setTimeout(function () { p.style.transition = ''; }, 220); }
+      d = 0;
+    }
+    p.addEventListener('touchend', end, { passive: true });
+    p.addEventListener('touchcancel', function () { drag = false; d = 0; p.style.transition = ''; p.style.transform = ''; }, { passive: true });
+  });
+})();
+</script>
+
 </body>
 </html>
