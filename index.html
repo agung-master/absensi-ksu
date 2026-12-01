@@ -2679,7 +2679,7 @@
   // Tempel URL Web App dari Apps Script di antara tanda kutip.
   // Contoh: 'https://script.google.com/macros/s/XXXX/exec'
   // ============================================================
-  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz-c9EQvtBy-4GxHnHfXy7lqk-X-iYsBT5sVua8ZaF5l4YyjNWJ_SuJNmAN0A2vQpW1ag/exec';
+  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby2jOBTzAsbNl-vQV30ceLTn7T_ODaJI7jP4K_A7XgQnIS8_cVRQIOrE3XP_-oqqSKsug/exec';
   // ============================================================
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -2734,6 +2734,7 @@
   }
   function izTeks(x) {
     var jam = (x.a || x.b) ? ' ' + (x.a || '') + (x.b ? '–' + x.b : '') : '';
+    if (x.j === 'Ijin Keluar' && x.a && x.b) { var d = toMin(x.b) - toMin(x.a); if (d > 0) jam += ' (' + d + ' menit)'; }   // lama di luar kantor
     return x.j + jam + (x.k ? ' — ' + x.k : '');
   }
   function izChips(r) {
@@ -5779,7 +5780,7 @@
   var IZ_INFO = {
     pulang: 'Jam pulang TIDAK perlu diisi: akan terisi otomatis dari data absensi (jam Pulang) setelah admin memperbarui data dari mesin finger print.',
     terlambat: 'Jam datang TIDAK perlu diisi: akan terisi otomatis dari data absensi (jam Masuk) setelah admin memperbarui data dari mesin finger print.',
-    keluar: 'Isi jam keluar dan jam kembali Anda (mesin finger print tidak mencatat keluar sebentar).',
+    keluar: 'Isi jam keluar dan jam kembali Anda (mesin finger print tidak mencatat keluar sebentar). Jam kembali harus setelah jam keluar; lama di luar kantor (menit) dihitung otomatis.',
     tidakmasuk: 'Isi tanggal mulai. Jika izin lebih dari satu hari, isi juga kolom "Sampai tanggal".',
     cuti: 'Isi tanggal mulai cuti. Jika cuti lebih dari satu hari, isi juga kolom "Sampai tanggal". Setelah disetujui admin, hari cuti ditandai CUTI di data absensi dan tidak dihitung tidak hadir.',
     dinas: 'Isi tanggal mulai. Jika dinas lebih dari satu hari, isi juga kolom "Sampai tanggal".',
@@ -5798,7 +5799,7 @@
   }
   function izGerbang() {
     var j = $('izJenis').value, ok = !!$('izNama').value.trim() && !!j && !!$('izTgl').value && $('izKet').value.trim().length >= 3;
-    if (j === 'keluar' && (!$('izJam1').value || !$('izJam2').value)) ok = false;
+    if (j === 'keluar' && (!$('izJam1').value || !$('izJam2').value || $('izJam2').value <= $('izJam1').value)) ok = false;
     if (($('izAkhir').value && $('izAkhir').value < $('izTgl').value) && (j === 'tidakmasuk' || j === 'dinas' || j === 'cuti')) ok = false;
     $('izKirim').disabled = !ok || IZ_KIRIM_JALAN;
   }
@@ -5888,7 +5889,7 @@
   }
   function izaGerbang() {
     var j = $('izaJenis').value, ok = !!$('izaNama').value.trim() && !!j && !!$('izaTgl').value && $('izaKet').value.trim().length >= 3;
-    if (j === 'keluar' && (!$('izaJam1').value || !$('izaJam2').value)) ok = false;
+    if (j === 'keluar' && (!$('izaJam1').value || !$('izaJam2').value || $('izaJam2').value <= $('izaJam1').value)) ok = false;
     if (($('izaAkhir').value && $('izaAkhir').value < $('izaTgl').value) && (j === 'tidakmasuk' || j === 'dinas' || j === 'cuti')) ok = false;
     $('izaSimpan').disabled = !ok || IZA_JALAN;
   }
