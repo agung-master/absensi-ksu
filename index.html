@@ -2433,6 +2433,7 @@
             <button type="button" id="asTk" aria-pressed="false">Tukar shift</button>
             <button type="button" id="asSh" aria-pressed="false">Shift aktif</button>
             <button type="button" id="asPf" aria-pressed="false">Profil perusahaan</button>
+            <button type="button" id="asRs" aria-pressed="false">Karyawan resign</button>
           </div>
         </div>
         <p class="pm-sub" id="asInfo" style="margin-top:10px"></p>
@@ -2675,7 +2676,7 @@
   // Tempel URL Web App dari Apps Script di antara tanda kutip.
   // Contoh: 'https://script.google.com/macros/s/XXXX/exec'
   // ============================================================
-  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzjZiyTPJRcbdTHImD0AU8KGJmX78676nqJqQE_03etMLVjcL78roJ2ZQwHELIGWmcDTw/exec';
+  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzqIA9ZGtzW9fJi0jv3_KhwvD3YvSReuvqPQojfaDPXsBWFt_AJPgnBPJAX9GjT1pc8kw/exec';
   // ============================================================
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -2694,6 +2695,9 @@
   var GANTI = {};   // lembur yang sudah digantikan libur / pulang cepat / datang lambat: nama|tanggal lembur
   var CTT = [];     // catatan periode (tukar libur, pulang cepat, datang lambat); dipakai untuk penandaan lembur, tampilan catatan ada di sheet bulanan
   var TKS = { l: [], j: {} };   // jadwal ganti/tukar shift + jam tiap shift (data saja; tampilan catatan ada di sheet bulanan)
+  var RSN = {};   // karyawan resign: kunci nama -> hari terakhir kerja (yyyy-mm-dd)
+  function petaResign(arr) { var o = {}; (arr || []).forEach(function (x) { if (x && x.n && x.t) o[nk(x.n)] = x.t; }); return o; }
+  function sudahResign(nama, tgl) { var t = RSN[nk(nama)]; return !!t && tgl > t; }
   var IZN = {};   // semua izin disetujui per nama|tanggal (Dinas, Ijin Tidak Masuk, Ijin Pulang, dst.)
   var IZT = {};   // pengajuan Absensi Terlambat yang disetujui (terlambat pada tanggal itu tidak dihitung)
   function nk(n) { return String(n || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
@@ -2892,6 +2896,7 @@
         if (SEEN[key]) return;
         SEEN[key] = true;
         var row = rec[key];
+        if (!row && sudahResign(nama, tgl)) return;   // sudah resign: tidak dibuat catatan tidak hadir / belum absen
         var r = { nama: nama, tgl: tgl, y: y, m: m, d: d, dow: dow, masuk: '', pulang: '', telat: 0, lembur: 0, cepat: 0, st: '', mg: false, malam: false, adj: cariSesuai(nama, tgl) };
         r.iz = cariIzinHari(nama, tgl);
         var blok = r.iz.filter(function (x) { return x.j === 'Dinas' || x.j === 'Ijin Tidak Masuk'; })[0];
@@ -3167,7 +3172,7 @@
     DB.hariIni = data.hariIni || null;
     TODAY = hariIni();
     if (data.profil) { window.KSU_PROFIL = data.profil; if (window.terapkanProfil) window.terapkanProfil(); }
-    SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(CTT.map(function (x) { return { n: x.n, t: x.tl }; }));
+    SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); RSN = petaResign(data.resign); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(CTT.map(function (x) { return { n: x.n, t: x.tl }; }));
 
     if (!DB.periods.length) { showError(new Error('Tidak ada sheet bulanan yang terbaca dari spreadsheet')); return; }
 
@@ -3235,7 +3240,7 @@
       DB.config = data.config;
       DB.hariIni = data.hariIni || null;
     if (data.profil) { window.KSU_PROFIL = data.profil; if (window.terapkanProfil) window.terapkanProfil(); }
-      SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(CTT.map(function (x) { return { n: x.n, t: x.tl }; }));
+      SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); RSN = petaResign(data.resign); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(CTT.map(function (x) { return { n: x.n, t: x.tl }; }));
       renderHariIni();
       buildPeriods();
       var perlu = sheetDilihat().filter(function (n) { return !awal[n]; });
@@ -3245,7 +3250,7 @@
         for (k in awal) semua[k] = awal[k];
         for (k in (tambahan || {})) semua[k] = tambahan[k];
         var sig = '';
-        try { sig = JSON.stringify([semua, data.periods, data.config, data.sesuai, data.izt, data.izn, data.ctt, data.tks, data.profil, data.hariIni, hariIni()]); } catch (e) { sig = ''; }
+        try { sig = JSON.stringify([semua, data.periods, data.config, data.sesuai, data.izt, data.izn, data.resign, data.ctt, data.tks, data.profil, data.hariIni, hariIni()]); } catch (e) { sig = ''; }
         if (silent === true && !paksa && sig && sig === LAST_SIG) { LAST_LOAD = Date.now(); selesai(); return; }   // data sama: layar tidak disentuh
         LAST_SIG = sig;
         DB_VER++; DB.records = []; DB.names = {}; LOADED = {}; SEEN = {}; JAD = {};   // JAD wajib dikosongkan: jadwal lama yang sudah dihapus/diubah tidak boleh tersisa
@@ -4739,7 +4744,7 @@
   }
 
   /* ===================== MENU ADMIN: PENGATURAN ===================== */
-  var AS = { sub: 'pg', pg: null, tk: null, sh: null, pf: null, cari: '', pilMg: '', pilPt: '' };
+  var AS = { sub: 'pg', pg: null, tk: null, sh: null, pf: null, rs: null, cari: '', pilMg: '', pilPt: '' };
 
   function asErr(msg) { var e = $('asErr'); e.hidden = !msg; e.textContent = msg || ''; if (msg) { $('asOk').hidden = true; } }
   function asOk(msg) { var o = $('asOk'); o.hidden = !msg; o.textContent = msg || ''; if (msg) { $('asErr').hidden = true; } }
@@ -4752,18 +4757,18 @@
   }
   function asTab(t) {
     AS.sub = t; AS.cari = '';
-    ['Pg', 'Tk', 'Sh', 'Pf'].forEach(function (k) { $('as' + k).setAttribute('aria-pressed', k.toLowerCase() === t); });
+    ['Pg', 'Tk', 'Sh', 'Pf', 'Rs'].forEach(function (k) { $('as' + k).setAttribute('aria-pressed', k.toLowerCase() === t); });
     asErr(''); asOk('');
     if (AS[t]) asRender();
     asMuat();
   }
   function asRender() {
-    $('asPg').setAttribute('aria-pressed', AS.sub === 'pg'); $('asTk').setAttribute('aria-pressed', AS.sub === 'tk'); $('asSh').setAttribute('aria-pressed', AS.sub === 'sh'); $('asPf').setAttribute('aria-pressed', AS.sub === 'pf');
+    $('asPg').setAttribute('aria-pressed', AS.sub === 'pg'); $('asTk').setAttribute('aria-pressed', AS.sub === 'tk'); $('asSh').setAttribute('aria-pressed', AS.sub === 'sh'); $('asPf').setAttribute('aria-pressed', AS.sub === 'pf'); $('asRs').setAttribute('aria-pressed', AS.sub === 'rs');
     if (!AS[AS.sub]) { asMuat(); return; }
-    if (AS.sub === 'pg') asRenderPg(); else if (AS.sub === 'tk') asRenderTk(); else if (AS.sub === 'pf') asRenderPf(); else asRenderSh();
+    if (AS.sub === 'pg') asRenderPg(); else if (AS.sub === 'tk') asRenderTk(); else if (AS.sub === 'pf') asRenderPf(); else if (AS.sub === 'rs') asRenderRs(); else asRenderSh();
   }
   function asMuat() {
-    var aksi = AS.sub === 'pg' ? 'admPgDaftar' : AS.sub === 'tk' ? 'admTkDaftar' : AS.sub === 'pf' ? 'admPfBaca' : 'admShBaca';
+    var aksi = AS.sub === 'pg' ? 'admPgDaftar' : AS.sub === 'tk' ? 'admTkDaftar' : AS.sub === 'pf' ? 'admPfBaca' : AS.sub === 'rs' ? 'admRsDaftar' : 'admShBaca';
     var b = $('adMuat'); b.disabled = true; b.textContent = '↻ Memuat…';
     $('asBody').innerHTML = AS[AS.sub] ? $('asBody').innerHTML : '<div class="pm-empty">Memuat data…</div>';
     var sub = AS.sub;
@@ -4930,6 +4935,49 @@
         if (v.mode === 'tukar' && !v.n2) { gagal('Pilih Karyawan 2.'); return; }
         if (v.mode === 'ganti' && !v.sb) { gagal('Pilih shift baru.'); return; }
         asApi({ action: 'admTkSimpan', row: r ? r.row : 0, tgl: v.tgl, n1: v.n1, n2: v.mode === 'tukar' ? v.n2 : '', sb: v.mode === 'ganti' ? v.sb : '', ket: v.ket },
+          function (res) { ok(res.pesan); }, function (e) { gagal(e.message); });
+      }
+    });
+  }
+
+  /* --- Karyawan resign --- */
+  function asRenderRs() {
+    var D = AS.rs, q = AS.cari.trim().toLowerCase();
+    $('asInfo').textContent = 'Catat karyawan yang sudah resign dan hari terakhir kerjanya. Mulai hari berikutnya, sel tanggal di sheet bulan otomatis diisi RESIGN dan karyawan tidak lagi dihitung tidak hadir atau belum absen di aplikasi. Riwayat sebelum tanggal itu tidak berubah.';
+    var rows = (D.rows || []).filter(function (r) { return !q || r.nama.toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : 0; });
+    var h = '<div class="pm-tools" style="margin-top:10px"><button type="button" class="pm-btn sm" id="rsBaru">➕ Tambah karyawan resign</button></div>' + asCariBar('Cari nama karyawan');
+    h += '<div class="ads-list">' + (rows.length ? rows.map(function (r) {
+      return '<div class="ads-card"><div class="ads-top"><div><div class="ads-nm">' + esc(r.nama) + '</div><div class="rk-det">Hari terakhir kerja: <b>' + esc(tglTxt(r.tgl)) + '</b></div>' + (r.ket ? '<div class="rk-det">Ket: ' + esc(r.ket) + '</div>' : '') + '</div></div>' +
+        '<div class="ads-act"><button type="button" class="pm-btn ghost sm" data-rs="e" data-row="' + r.row + '">Ubah</button><button type="button" class="pm-btn no sm" data-rs="h" data-row="' + r.row + '">Hapus</button></div></div>';
+    }).join('') : '<div class="pm-empty">Belum ada karyawan resign.</div>') + '</div>';
+    $('asBody').innerHTML = h;
+    asPasangCari(asRenderRs);
+    $('rsBaru').onclick = function () { asFormRs(null); };
+    Array.prototype.forEach.call($('asBody').querySelectorAll('[data-rs]'), function (b) {
+      b.onclick = function () {
+        var r = (AS.rs.rows || []).filter(function (x) { return String(x.row) === b.getAttribute('data-row'); })[0];
+        if (!r) return;
+        if (b.getAttribute('data-rs') === 'e') asFormRs(r);
+        else if (confirm('Hapus catatan resign ' + r.nama + '? Tulisan RESIGN di sheet bulan akan dibersihkan dan karyawan dihitung seperti biasa lagi.')) {
+          asApi({ action: 'admRsHapus', row: r.row }, function (res) { asOk(res.pesan); AS.rs = null; asMuat(); });
+        }
+      };
+    });
+  }
+  function asFormRs(r) {
+    var D = AS.rs;
+    adfBuka({
+      judul: r ? 'Ubah data resign' : 'Tambah karyawan resign',
+      info: 'Isi hari TERAKHIR karyawan bekerja. Hari-hari sesudahnya otomatis ditandai RESIGN.',
+      fields: [
+        { id: 'nama', label: 'Nama karyawan', tipe: 'select', opsi: asNamaOpsi(D.nama), nilai: r ? r.nama : '' },
+        { id: 'tgl', label: 'Hari terakhir kerja', tipe: 'date', nilai: r ? r.tgl : '' },
+        { id: 'ket', label: 'Keterangan (opsional)', tipe: 'text', maks: 200, nilai: r ? r.ket : '' }
+      ],
+      simpan: function (v, ok, gagal) {
+        if (!v.nama) { gagal('Pilih nama karyawan.'); return; }
+        if (!v.tgl) { gagal('Isi hari terakhir kerja.'); return; }
+        asApi({ action: 'admRsSimpan', row: r ? r.row : 0, nama: v.nama, tgl: v.tgl, ket: v.ket },
           function (res) { ok(res.pesan); }, function (e) { gagal(e.message); });
       }
     });
@@ -6188,6 +6236,7 @@
     $('asTk').onclick = function () { asTab('tk'); };
     $('asSh').onclick = function () { asTab('sh'); };
     $('asPf').onclick = function () { asTab('pf'); };
+    $('asRs').onclick = function () { asTab('rs'); };
     $('adfOk').onclick = adfSimpan;
     $('adfBatal').onclick = adfTutup;
     $('adfBack').addEventListener('mousedown', function (e) { if (e.target === $('adfBack')) adfTutup(); });
