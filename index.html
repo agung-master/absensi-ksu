@@ -2679,7 +2679,7 @@
   // Tempel URL Web App dari Apps Script di antara tanda kutip.
   // Contoh: 'https://script.google.com/macros/s/XXXX/exec'
   // ============================================================
-  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby2jOBTzAsbNl-vQV30ceLTn7T_ODaJI7jP4K_A7XgQnIS8_cVRQIOrE3XP_-oqqSKsug/exec';
+  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyiexuhDNKe_vykfg7dHaBcK8CNJPSKJsLBbV8M5QExgF59hjJ6CYuCxMDvcYiRFJVVVQ/exec';
   // ============================================================
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -3019,6 +3019,8 @@
     var sub = '';
     if (dasar > 0) sub += chipT('hadir', pct + '% hadir', '', 'Lihat daftar karyawan yang hadir hari ini');
     if (d.belum !== null && d.belum !== undefined && +d.belum > 0) sub += chipT('belum', d.belum + ' belum absen', ' warn', 'Lihat daftar karyawan yang belum absen hari ini');
+    var nIzLib = (Array.isArray(d.ketList) ? d.ketList.length : 0) + (Array.isArray(d.liburList) ? d.liburList.length : 0);
+    if (nIzLib > 0) sub += chipT('ket', nIzLib + ' izin/libur', '', 'Lihat daftar karyawan yang izin atau libur hari ini');
     sub += '<span class="sp"></span>';
     if (d.jam) sub += '<span>Diperbarui ' + esc(d.jam) + '</span>';
 
@@ -3054,12 +3056,12 @@
     var d = DB.hariIni;
     if (!d || !Array.isArray(d.hadirList)) return;
     HD.buka = true; HD.jenis = jenis; HD.cari = ''; HD.opener = opener || null;
-    HD.urut = jenis === 'hadir' ? 'jam' : 'jadwal';
+    HD.urut = jenis === 'hadir' ? 'jam' : jenis === 'ket' ? 'nama' : 'jadwal';
 
     var hadirList = d.hadirList || [], belumList = d.belumList || [];
     hadirList.forEach(rapikanScanGanda);
-    $('hdPanel').style.setProperty('--hd-c', jenis === 'hadir' ? '#3f8a6a' : '#b8893b');
-    $('hdTitle').textContent = jenis === 'hadir' ? 'Hadir hari ini' : 'Belum absen hari ini';
+    $('hdPanel').style.setProperty('--hd-c', jenis === 'hadir' ? '#3f8a6a' : jenis === 'ket' ? '#6b7fa3' : '#b8893b');
+    $('hdTitle').textContent = jenis === 'hadir' ? 'Hadir hari ini' : jenis === 'ket' ? 'Izin dan libur hari ini' : 'Belum absen hari ini';
     $('hdSub').textContent = hdTglTeks(d) + (d.jam ? ' · diperbarui ' + d.jam : '');
 
     if (jenis === 'hadir') {
@@ -3067,6 +3069,12 @@
       var blmPulang = hadirList.filter(function (x) { return x.m && !x.p; }).length;
       $('hdSum').innerHTML = hdTile('Hadir', hadirList.length + (d.jadwal != null ? ' dari ' + d.jadwal : '')) + hdTile('Terlambat', telatN) + hdTile('Belum pulang', blmPulang);
       $('hdUrut').innerHTML = '<option value="jam">Jam masuk (paling awal)</option><option value="nama">Nama A–Z</option><option value="telat">Terlambat terbanyak</option>';
+    } else if (jenis === 'ket') {
+      var kL = d.ketList || [], lL = d.liburList || [];
+      $('hdSum').innerHTML = hdTile('Izin / cuti / dinas', kL.length) +
+        hdTile('Libur tukar lembur', lL.filter(function (x) { return x.t === 'tukar'; }).length) +
+        hdTile('Libur jadwal', lL.filter(function (x) { return x.t !== 'tukar'; }).length);
+      $('hdUrut').innerHTML = '<option value="nama">Nama A–Z</option>';
     } else {
       $('hdSum').innerHTML = hdTile('Belum absen', belumList.length) + hdTile('Terjadwal', d.jadwal != null ? d.jadwal : '–') + hdTile('Sudah hadir', hadirList.length);
       $('hdUrut').innerHTML = '<option value="jadwal">Jadwal masuk (paling awal)</option><option value="nama">Nama A–Z</option>';
@@ -3111,6 +3119,26 @@
       }).join('');
       if (!out) out = '<div class="hd-empty">' + (total ? 'Tidak ada nama yang cocok dengan pencarian.' : 'Belum ada karyawan yang absen hari ini.') + '</div>';
       else out = '<ul class="hd-list">' + out + '</ul>';
+    } else if (HD.jenis === 'ket') {
+      var K2 = (d.ketList || []).filter(function (x) { return hdCocok(x.n); }).sort(hdUrutNama);
+      var T2 = (d.liburList || []).filter(function (x) { return x.t === 'tukar' && hdCocok(x.n); }).sort(hdUrutNama);
+      var J2 = (d.liburList || []).filter(function (x) { return x.t !== 'tukar' && hdCocok(x.n); }).sort(hdUrutNama);
+      total = (d.ketList || []).length + (d.liburList || []).length;
+      tampil = K2.length + T2.length + J2.length;
+      var grup = function (judul, L, chipFn) {
+        if (!L.length) return '';
+        return '<div class="hd-gh">' + judul + ' (' + L.length + ')</div><ul class="hd-list">' + L.map(function (x) {
+          return '<li class="hd-row ket"><span class="hd-av" aria-hidden="true">' + esc(inisialNama(x.n)) + '</span>' +
+            '<div><div class="hd-nm">' + esc(x.n) + '</div></div><div>' + chipFn(x) + '</div></li>';
+        }).join('') + '</ul>';
+      };
+      out += grup('Izin / cuti / dinas / keterangan', K2, function (x) {
+        var t = String(x.k || '').toLowerCase();
+        return '<span class="chip ' + (/^(sakit|izin|ijin|cuti)/.test(t) ? 'abs' : 'off') + '">' + esc(x.k || '–') + '</span>';
+      });
+      out += grup('Libur pengganti lembur (tukar lembur)', T2, function (x) { return '<span class="chip ot">Libur pengganti lembur' + (x.s ? ' · jadwal ' + esc(x.s) : '') + '</span>'; });
+      out += grup('Libur sesuai jadwal', J2, function (x) { return '<span class="chip off">' + esc(x.s || 'Libur') + '</span>'; });
+      if (!out) out = '<div class="hd-empty">' + (total ? 'Tidak ada nama yang cocok dengan pencarian.' : 'Tidak ada karyawan yang izin atau libur hari ini.') + '</div>';
     } else {
       var B = (d.belumList || []).slice(), K = (d.ketList || []).slice();
       total = B.length + K.length;
