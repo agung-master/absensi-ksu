@@ -4529,9 +4529,10 @@
    *   hadir  : (hari hadir + dinas) / (hari hadir + dinas + tidak masuk tanpa izin) - Dinas dihitung hadir; izin, sakit, cuti, libur tidak mengurangi
    *   menit  : rata-rata menit terlambat per hari masuk; 0 menit = penuh, RK_BATAS_MENIT atau lebih = nol
    *   pulang : 1 - (pulang cepat / hari hadir)
+   *   lengkap: 1 - (hari hadir dengan absen masuk ATAU pulang tidak lengkap / hari hadir); hari ini yang masih berjalan tidak dihitung
    * Lalu skor ditarik ke rata-rata tim sesuai sedikitnya hari yang dinilai (partial pooling), dan karyawan yang
    * dinilai kurang dari RK_MIN_PERSEN x hari kerja terbanyak tidak diberi nomor peringkat ("data belum cukup"). */
-  var RK_BOBOT = { tepat: 0.50, hadir: 0.25, menit: 0.15, pulang: 0.10 };
+  var RK_BOBOT = { tepat: 0.45, hadir: 0.20, menit: 0.15, pulang: 0.10, lengkap: 0.10 };
   var RK_BATAS_MENIT = 15, RK_MIN_PERSEN = 0.5;
   function rkFmt1(x) { return (Math.round(x * 10) / 10).toFixed(1).replace('.', ','); }
 
@@ -4545,10 +4546,11 @@
     var pr = PMAP[RK.pk], per = {};
     DB.records.forEach(function (r) {
       if (r.tgl < pr.s || r.tgl > pr.e) return;
-      var o = per[r.nama] || (per[r.nama] = { nama: r.nama, recs: [], hadir: 0, hadirWajib: 0, masuk: 0, tepat: 0, telatN: 0, telatM: 0, izin: 0, cepat: 0, lembur: 0, absen: 0, dinas: 0, sumJam: 0, sumSel: 0, awal: 0, awalM: 0 });
+      var o = per[r.nama] || (per[r.nama] = { nama: r.nama, recs: [], hadir: 0, hadirWajib: 0, masuk: 0, tepat: 0, telatN: 0, telatM: 0, izin: 0, cepat: 0, lembur: 0, absen: 0, lupa: 0, dinas: 0, sumJam: 0, sumSel: 0, awal: 0, awalM: 0 });
       o.recs.push(r);
       if (r.st === 'hadir') o.hadir++;
       if (r.st === 'hadir' && !r.mg && !(r.adj && r.adj.j === 'libur')) o.hadirWajib++;   // hari kerja yang benar-benar dihadiri
+      if (r.st === 'hadir' && !r.mg && !r.malam && !(r.adj && r.adj.j === 'libur') && isLupa(r)) o.lupa++;   // hadir tetapi absen masuk / pulang tidak lengkap
       if (r.st === 'absen') o.absen++;                                                   // hari kerja tanpa scan dan tanpa izin
       if (isDinasHari(r)) o.dinas++;                                                     // Dinas tanpa scan = hari kerja yang dihadiri (tidak dinilai tepat/terlambat)
       if (r.st === 'hadir' && r.masuk && !r.mg && !r.malam && !(r.adj && r.adj.j === 'libur')) {
@@ -4579,7 +4581,8 @@
       o.kHadir = o.n ? (o.hadirWajib + o.dinas) / o.n : 1;          // Dinas dihitung hadir
       o.kMenit = dasar ? 1 - Math.min(1, (o.telatM / dasar) / RK_BATAS_MENIT) : 1;
       o.kPulang = o.hadirWajib ? 1 - Math.min(1, o.cepat / o.hadirWajib) : 1;
-      o.mentah = 100 * (RK_BOBOT.tepat * o.kTepat + RK_BOBOT.hadir * o.kHadir + RK_BOBOT.menit * o.kMenit + RK_BOBOT.pulang * o.kPulang);
+      o.kLengkap = o.hadirWajib ? 1 - Math.min(1, o.lupa / o.hadirWajib) : 1;     // absen masuk dan pulang lengkap
+      o.mentah = 100 * (RK_BOBOT.tepat * o.kTepat + RK_BOBOT.hadir * o.kHadir + RK_BOBOT.menit * o.kMenit + RK_BOBOT.pulang * o.kPulang + RK_BOBOT.lengkap * o.kLengkap);
       return o;
     });
   }
@@ -4621,7 +4624,7 @@
       var persen = o.rate === null ? 0 : Math.round(o.rate * 1000) / 10;
       var lebar = kind === 'tepat' ? Math.max(0, Math.min(100, o.skor)) : (mx ? Math.round(o.telatN / mx * 100) : 0);
       var det = kind === 'tepat'
-        ? 'Hadir ' + (o.hadirWajib + o.dinas) + ' dari ' + o.n + ' hari kerja' + (o.dinas ? ' (termasuk dinas ' + o.dinas + ' hari)' : '') + ' · tepat ' + o.tepat + ' (' + String(persen).replace('.', ',') + '%) · terlambat ' + o.telatN + (o.telatM ? ' (' + fmtMin(o.telatM) + ')' : '') + (o.absen ? ' · tidak masuk ' + o.absen : '') + (o.cepat ? ' · pulang cepat ' + o.cepat : '') + (o.awal ? ' · lebih awal ' + o.awal + ' hari' : '') + (o.izin ? ' · izin terlambat ' + o.izin : '')
+        ? 'Hadir ' + (o.hadirWajib + o.dinas) + ' dari ' + o.n + ' hari kerja' + (o.dinas ? ' (termasuk dinas ' + o.dinas + ' hari)' : '') + ' · tepat ' + o.tepat + ' (' + String(persen).replace('.', ',') + '%) · terlambat ' + o.telatN + (o.telatM ? ' (' + fmtMin(o.telatM) + ')' : '') + (o.absen ? ' · tidak masuk ' + o.absen : '') + (o.cepat ? ' · pulang cepat ' + o.cepat : '') + (o.lupa ? ' · lupa absen ' + o.lupa + ' hari' : '') + (o.awal ? ' · lebih awal ' + o.awal + ' hari' : '') + (o.izin ? ' · izin terlambat ' + o.izin : '')
         : 'Masuk ' + o.masuk + ' hari · tepat ' + o.tepat + ' (' + String(persen).replace('.', ',') + '%) · terlambat ' + o.telatN + '×' + (o.telatN ? ' · rata-rata ' + fmtMin(Math.round(o.telatM / o.telatN)) + '/kali' : '') + (o.izin ? ' · izin terlambat ' + o.izin : '');
       var val = kind === 'tepat' ? rkFmt1(o.skor) + '<small>skor</small>' : o.telatN + '×<small>' + esc(fmtMin(o.telatM)) + '</small>';
       h += '<div class="rk-row"><div class="rk-no' + medal + '">' + x.no + '</div><div><div class="rk-nm"><button type="button" class="rk-link" data-nm="' + esc(o.nama) + '" aria-haspopup="dialog">' + esc(o.nama) + '</button></div><div class="rk-det">' + esc(det) + '</div><div class="rk-bar"><i style="width:' + lebar + '%"></i></div></div><div class="rk-val">' + val + '</div></div>';
@@ -4662,12 +4665,13 @@
       '<li><b>Ketepatan waktu (' + pct(RK_BOBOT.tepat) + '%)</b>: hari tepat ÷ (hari tepat + hari terlambat + hari tidak masuk tanpa izin). Izin terlambat yang disetujui tidak dihitung.</li>' +
       '<li><b>Kehadiran (' + pct(RK_BOBOT.hadir) + '%)</b>: (hari hadir + dinas) ÷ (hari hadir + dinas + hari tidak masuk tanpa izin). <b>Dinas dihitung sebagai hari hadir</b> (tidak dinilai tepat atau terlambat karena tidak ada jam scan). Izin, sakit, cuti, dan libur tidak mengurangi nilai.</li>' +
       '<li><b>Lama keterlambatan (' + pct(RK_BOBOT.menit) + '%)</b>: rata-rata menit terlambat per hari masuk. 0 menit = nilai penuh, ' + RK_BATAS_MENIT + ' menit atau lebih = nol.</li>' +
-      '<li><b>Pulang cepat (' + pct(RK_BOBOT.pulang) + '%)</b>: berkurang untuk setiap hari pulang sebelum waktunya.</li></ul>' +
+      '<li><b>Pulang cepat (' + pct(RK_BOBOT.pulang) + '%)</b>: berkurang untuk setiap hari pulang sebelum waktunya.</li>' +
+      '<li><b>Kelengkapan absen (' + pct(RK_BOBOT.lengkap) + '%)</b>: berkurang untuk setiap hari hadir yang absen masuk atau absen pulangnya tidak ada (lupa absen). Hari ini yang masih berjalan tidak dihitung.</li></ul>' +
       '<p><b>Agar adil untuk yang hari kerjanya sedikit:</b> semakin sedikit hari yang dinilai, skor semakin ditarik ke rata-rata tim (pada periode ini efeknya setara ' + N.m + ' hari rata-rata). ' +
       'Karyawan yang baru dinilai kurang dari <b>' + N.minN + ' hari kerja</b> (setengah dari hari kerja terbanyak, ' + N.maxN + ' hari) tampil di tabel tetapi tanpa nomor peringkat. ' +
       'Lembur tidak memengaruhi skor. Klik nama karyawan untuk melihat rincian skornya.</p></div></details>';
     h += '<div class="rk-grid">' +
-      rkKartu('Peringkat disiplin', 'Skor gabungan ketepatan waktu, kehadiran, lama keterlambatan, dan pulang cepat. Hanya karyawan yang sudah dinilai minimal ' + N.minN + ' hari kerja yang diberi peringkat' + (belumCukup ? ' (' + belumCukup + ' karyawan belum cukup data).' : '.'), tepat, 'tepat', 10, RK.semua.tepat) +
+      rkKartu('Peringkat disiplin', 'Skor gabungan ketepatan waktu, kehadiran, lama keterlambatan, pulang cepat, dan kelengkapan absen masuk-pulang. Hanya karyawan yang sudah dinilai minimal ' + N.minN + ' hari kerja yang diberi peringkat' + (belumCukup ? ' (' + belumCukup + ' karyawan belum cukup data).' : '.'), tepat, 'tepat', 10, RK.semua.tepat) +
       rkKartu('Paling sering terlambat', 'Diurutkan dari jumlah hari terlambat terbanyak, lalu total menit terlambat terbanyak, lalu persentase tepat waktu terendah.', telat, 'telat', 10, RK.semua.telat) + '</div>';
 
     var rows = layak.filter(function (o) { return !q || o.nama.toLowerCase().indexOf(q) >= 0; });
@@ -4693,6 +4697,14 @@
   }
 
   function rkKlasifikasi(r) {
+    var c = rkKlasifikasi0(r);
+    if (c && r.st === 'hadir' && !r.mg && !r.malam && !(r.adj && r.adj.j === 'libur') && isLupa(r)) {
+      if (!r.masuk) return { k: 'telat', t: 'Lupa absen masuk', c: 'Tidak ada jam masuk; mengurangi nilai kelengkapan absen', sel: null };
+      c = { k: c.k, t: c.t, c: c.c + ' · ' + lupaApa(r) + ' (mengurangi nilai kelengkapan absen)', sel: c.sel };
+    }
+    return c;
+  }
+  function rkKlasifikasi0(r) {
     var s = r.bMasuk ? toMin(r.bMasuk) : null, m = r.masuk ? toMin(r.masuk) : null;
     var sel = (s !== null && m !== null) ? m - s : null;
     if (r.st === 'absen') return { k: 'telat', t: 'Tidak masuk', c: 'Tidak ada data absensi dan tidak ada izin; mengurangi nilai kehadiran' };
@@ -4735,12 +4747,13 @@
       '<div><span>Total menit lebih awal</span><b>' + esc(fmtMin(o.awalM)) + '</b></div>' +
       '<div><span>Terlambat</span><b>' + o.telatN + '×</b></div>' +
       '<div><span>Total menit terlambat</span><b>' + esc(fmtMin(o.telatM)) + '</b></div>' +
-      '<div><span>Izin terlambat</span><b>' + o.izin + '</b></div></div>' +
-      '<p style="margin:10px 0 0;font-size:12.5px"><b>Komponen skor (sebelum disesuaikan dengan jumlah hari):</b> ketepatan ' + pc(o.kTepat) + ' · kehadiran ' + pc(o.kHadir) + ' · lama keterlambatan ' + pc(o.kMenit) + ' · pulang cepat ' + pc(o.kPulang) + ' → nilai mentah ' + rkFmt1(o.mentah) + '.' +
+      '<div><span>Izin terlambat</span><b>' + o.izin + '</b></div>' +
+      '<div><span>Lupa absen masuk/pulang</span><b>' + o.lupa + ' hari</b></div></div>' +
+      '<p style="margin:10px 0 0;font-size:12.5px"><b>Komponen skor (sebelum disesuaikan dengan jumlah hari):</b> ketepatan ' + pc(o.kTepat) + ' · kehadiran ' + pc(o.kHadir) + ' · lama keterlambatan ' + pc(o.kMenit) + ' · pulang cepat ' + pc(o.kPulang) + ' · kelengkapan absen ' + pc(o.kLengkap) + ' → nilai mentah ' + rkFmt1(o.mentah) + '.' +
       (adaSkor && !o.cukup ? ' Baru dinilai ' + o.n + ' hari kerja; minimal ' + N.minN + ' hari agar masuk peringkat.' : '') + '</p>' +
       '<div class="rkd-tbl"><table><thead><tr><th>Tanggal</th><th>Jadwal masuk</th><th>Jam masuk</th><th>Selisih</th><th>Keterangan</th></tr></thead><tbody>' +
       (baris || '<tr><td colspan="5">Belum ada data.</td></tr>') + '</tbody></table></div>' +
-      '<p style="margin:8px 0 0;font-size:12.5px">Selisih: tanda − = lebih awal dari jadwal, + = terlambat. Baris abu-abu tidak ikut dihitung; baris merah dihitung sebagai terlambat atau tidak masuk.</p>';
+      '<p style="margin:8px 0 0;font-size:12.5px">Selisih: tanda − = lebih awal dari jadwal, + = terlambat. Baris abu-abu tidak ikut dihitung; baris merah dihitung sebagai terlambat, tidak masuk, atau lupa absen.</p>';
     $('rkdBack').hidden = false;
     $('rkdTutup').focus();
   }
