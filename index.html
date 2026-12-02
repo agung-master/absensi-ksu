@@ -1156,8 +1156,8 @@
 
   /* 6 · ikon garis menggantikan emoji */
   .hc-ic, .hc.off .hc-ic { position: relative; width: 38px; height: 38px; margin: 0; border-radius: 11px; background: rgba(255,255,255,.1); box-shadow: none; }
-  .hc-ic::before { content: ""; position: absolute; inset: 9px; background: var(--gold-lt); -webkit-mask: var(--ic-users) center / contain no-repeat; mask: var(--ic-users) center / contain no-repeat; }
-  .hc.off .hc-ic::before { background: #aab3c5; }
+  .hc-ic::after { content: ""; position: absolute; inset: 9px; background: var(--gold-lt); -webkit-mask: var(--ic-users) center / contain no-repeat; mask: var(--ic-users) center / contain no-repeat; }
+  .hc.off .hc-ic::after { background: #aab3c5; }
   :root { --ic-users: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E"); --ic-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E"); }
 
   /* 7 · tampilan kosong yang ramah */
@@ -1693,7 +1693,11 @@
      • Jam digital: tanpa filter blur & tanpa will-change per angka (6 layer GPU yang terus berubah tiap detik).
      • Pergantian halaman: hanya memudar (opacity), tidak memindahkan seluruh halaman (transform). */
   *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  html { scrollbar-gutter: stable; }   /* lebar halaman tetap saat scrollbar muncul: menu tidak bergeser */
+  html { scrollbar-gutter: stable; }
+  /* baris tab yang banyak (mis. Pengaturan admin): digeser ke samping, kata tidak dipotong di tengah */
+  .seg.seg-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  .seg.seg-scroll::-webkit-scrollbar { display: none; }
+  .seg.seg-scroll button { flex: 0 0 auto; min-width: max-content; white-space: nowrap; overflow-wrap: normal; word-break: keep-all; padding: 8px 14px; scroll-snap-align: center; }   /* lebar halaman tetap saat scrollbar muncul: menu tidak bergeser */
   .tablebox tbody tr { animation: none !important; }
   .stats .stat { content-visibility: visible; }
   @keyframes nvView { from { opacity: 0; } to { opacity: 1; } }
@@ -2391,7 +2395,7 @@
       <div class="pm-top">
         <div><h2 class="pm-h" id="adJudul">Permohonan Lembur</h2><p class="pm-sub" id="adWho" style="margin:0"></p></div>
         <div class="pm-act" style="margin:0">
-          <button type="button" class="pm-btn ghost sm" id="adEks" aria-label="Ekspor absensi">⬇ Ekspor<span class="ex-lb2"> absensi</span></button>
+          <button type="button" class="pm-btn ghost sm" id="adEks" aria-label="Ekspor absensi">↓ Ekspor<span class="ex-lb2"> absensi</span></button>
           <button type="button" class="pm-btn ghost sm" id="adMuat">↻ Muat ulang</button>
           <button type="button" class="pm-btn ghost sm" id="adKeluar">Keluar</button>
         </div>
@@ -2402,8 +2406,8 @@
           <button type="button" id="adMIzin" aria-pressed="false">Pengajuan Izin</button>
           <button type="button" id="adMSet" aria-pressed="false">Pengaturan</button>
         </div>
-        <button type="button" class="pm-btn sm" id="adIzBaru" hidden>➕ Input izin langsung</button>
-        <button type="button" class="pm-btn sm" id="adPmBaru">➕ Input pertukaran langsung</button>
+        <button type="button" class="pm-btn sm" id="adIzBaru" hidden>+ Input izin langsung</button>
+        <button type="button" class="pm-btn sm" id="adPmBaru">+ Input pertukaran langsung</button>
       </div>
       <div class="pm-tools">
         <div class="seg" role="group" aria-label="Daftar permohonan">
@@ -2430,7 +2434,7 @@
       </div>
       <div id="adSet" hidden>
         <div class="pm-tools">
-          <div class="seg" role="group" aria-label="Menu pengaturan">
+          <div class="seg seg-scroll" role="group" aria-label="Menu pengaturan">
             <button type="button" id="asPg" aria-pressed="true">Penyesuaian lembur</button>
             <button type="button" id="asTk" aria-pressed="false">Tukar shift</button>
             <button type="button" id="asSh" aria-pressed="false">Shift aktif</button>
@@ -2679,7 +2683,7 @@
   // Tempel URL Web App dari Apps Script di antara tanda kutip.
   // Contoh: 'https://script.google.com/macros/s/XXXX/exec'
   // ============================================================
-  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyiexuhDNKe_vykfg7dHaBcK8CNJPSKJsLBbV8M5QExgF59hjJ6CYuCxMDvcYiRFJVVVQ/exec';
+  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyuFWxikl5saKk6kO63prUsU7iSuhxKO2oKWWvZR-nIvVMjYnj-D5i8YeRlyRVNXUgSSQ/exec';
   // ============================================================
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -4809,6 +4813,7 @@
     AS.sub = t; AS.cari = '';
     ['Pg', 'Tk', 'Sh', 'Pf', 'Rs'].forEach(function (k) { $('as' + k).setAttribute('aria-pressed', k.toLowerCase() === t); });
     asErr(''); asOk('');
+    try { $('as' + t.charAt(0).toUpperCase() + t.slice(1)).scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (eS) {}   // tab aktif selalu terlihat
     if (AS[t]) asRender();
     asMuat();
   }
@@ -4890,7 +4895,7 @@
     var D = AS.pg, q = AS.cari.trim().toLowerCase();
     $('asInfo').textContent = 'Menghilangkan lembur pada tanggal tertentu karena sudah digantikan libur, pulang cepat, atau datang lambat. Lembur tanggal itu tidak dihitung di sheet maupun aplikasi.';
     var rows = (D.rows || []).filter(function (r) { return !q || r.nama.toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return a.tglL < b.tglL ? 1 : a.tglL > b.tglL ? -1 : 0; });
-    var h = '<div class="pm-tools" style="margin-top:10px"><button type="button" class="pm-btn sm" id="pgBaru">➕ Tambah penyesuaian</button></div>' + asCariBar('Cari nama karyawan');
+    var h = '<div class="pm-tools" style="margin-top:10px"><button type="button" class="pm-btn sm" id="pgBaru">+ Tambah penyesuaian</button></div>' + asCariBar('Cari nama karyawan');
     h += '<div class="ads-list">' + (rows.length ? rows.map(function (r) {
       var isi = r.jenis ? esc(r.jenis) + ' pada <b>' + esc(tglTxt(r.tglG)) + '</b>' + (r.jam ? ' (jam ' + esc(r.jam) + ')' : '') : '<b>Lembur dihilangkan</b> tanpa pengganti';
       return '<div class="ads-card"><div class="ads-top"><div><div class="ads-nm">' + esc(r.nama) + '</div><div class="rk-det">Lembur ' + esc(tglTxt(r.tglL)) + ' → ' + isi + '</div>' + (r.ket ? '<div class="rk-det">Ket: ' + esc(r.ket) + '</div>' : '') + '</div></div>' +
@@ -4939,7 +4944,7 @@
     var D = AS.tk, q = AS.cari.trim().toLowerCase();
     $('asInfo').textContent = 'Ganti shift satu orang pada tanggal tertentu, atau tukar shift dua orang. Berlaku hanya pada tanggal itu dan langsung dipakai untuk menghitung terlambat, pulang cepat, dan lembur.';
     var rows = (D.rows || []).filter(function (r) { return !q || (r.n1 + ' ' + r.n2).toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : 0; });
-    var h = '<div class="pm-tools" style="margin-top:10px"><button type="button" class="pm-btn sm" id="tkBaru">➕ Tambah tukar / ganti shift</button></div>' + asCariBar('Cari nama karyawan');
+    var h = '<div class="pm-tools" style="margin-top:10px"><button type="button" class="pm-btn sm" id="tkBaru">+ Tambah tukar / ganti shift</button></div>' + asCariBar('Cari nama karyawan');
     h += '<div class="ads-list">' + (rows.length ? rows.map(function (r) {
       var isi = r.n2 ? esc(r.n1) + ' ⇄ ' + esc(r.n2) + ' <small>(tukar shift)</small>' : esc(r.n1) + ': <b>' + esc(r.sb) + '</b>';
       return '<div class="ads-card"><div class="ads-top"><div><div class="ads-nm">' + esc(tglTxt(r.tgl)) + '</div><div class="rk-det" style="font-size:14px;color:inherit">' + isi + '</div>' + (r.ket ? '<div class="rk-det">Ket: ' + esc(r.ket) + '</div>' : '') + '</div></div>' +
@@ -4995,7 +5000,7 @@
     var D = AS.rs, q = AS.cari.trim().toLowerCase();
     $('asInfo').textContent = 'Catat karyawan yang sudah resign dan hari terakhir kerjanya. Mulai hari berikutnya, sel tanggal di sheet bulan otomatis diisi RESIGN dan karyawan tidak lagi dihitung tidak hadir atau belum absen di aplikasi. Riwayat sebelum tanggal itu tidak berubah.';
     var rows = (D.rows || []).filter(function (r) { return !q || r.nama.toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : 0; });
-    var h = '<div class="pm-tools" style="margin-top:10px"><button type="button" class="pm-btn sm" id="rsBaru">➕ Tambah karyawan resign</button></div>' + asCariBar('Cari nama karyawan');
+    var h = '<div class="pm-tools" style="margin-top:10px"><button type="button" class="pm-btn sm" id="rsBaru">+ Tambah karyawan resign</button></div>' + asCariBar('Cari nama karyawan');
     h += '<div class="ads-list">' + (rows.length ? rows.map(function (r) {
       return '<div class="ads-card"><div class="ads-top"><div><div class="ads-nm">' + esc(r.nama) + '</div><div class="rk-det">Hari terakhir kerja: <b>' + esc(tglTxt(r.tgl)) + '</b></div>' + (r.ket ? '<div class="rk-det">Ket: ' + esc(r.ket) + '</div>' : '') + '</div></div>' +
         '<div class="ads-act"><button type="button" class="pm-btn ghost sm" data-rs="e" data-row="' + r.row + '">Ubah</button><button type="button" class="pm-btn no sm" data-rs="h" data-row="' + r.row + '">Hapus</button></div></div>';
@@ -5255,7 +5260,7 @@
     var nxt = 1; (D.aturan || []).forEach(function (a) { var n = +a.shift.replace(/\D/g, ''); if (n >= nxt) nxt = n + 1; });
     h += '<div class="ads-row"><div class="field"><label>Shift baru</label><input value="Shift ' + nxt + '" disabled></div>' +
       '<div class="field"><label for="shmN">Jam masuk</label><input id="shmN" type="time"></div><div class="field"><label for="shpN">Jam pulang</label><input id="shpN" type="time"></div>' +
-      '<div class="pm-act"><button type="button" class="pm-btn sm" id="shTambah" data-nama="Shift ' + nxt + '">➕ Tambah shift</button></div></div></div>';
+      '<div class="pm-act"><button type="button" class="pm-btn sm" id="shTambah" data-nama="Shift ' + nxt + '">+ Tambah shift</button></div></div></div>';
 
     var L = D.lembur || {}, per = L.perShift || {};
     h += '<div class="ads-sec"><h3>Aturan lembur</h3><p class="pm-sub" style="margin:0">Lembur dihitung setelah jam pulang shift ditambah menit di bawah. Kosongkan kolom per shift untuk mengikuti default.</p>' +
@@ -5281,10 +5286,10 @@
       h += '<p class="pm-sub" style="margin:0">Pilih atau ketik nama karyawan, lalu atur shift tiap harinya. Pilih Libur untuk hari libur.</p>' +
         asPilihBar('mgPilih', 'mgList', 'Ketik atau pilih nama karyawan', (D.mingguan || []).map(function (o) { return o.nama; }), AS.pilMg) +
         '<div id="mgDetail">' + asMgKartu(AS.pilMg) + '</div>';
-      h += '<details class="ads-card ads-tambah" style="margin-top:10px"><summary class="ads-nm">➕ Tambah karyawan ke jadwal</summary><div class="ads-grid"><div class="field"><label for="mgBaru">Nama karyawan</label><input id="mgBaru" type="text" maxlength="80" autocomplete="off" placeholder="Nama persis seperti di sheet absensi"></div></div>' +
+      h += '<details class="ads-card ads-tambah" style="margin-top:10px"><summary class="ads-nm">+ Tambah karyawan ke jadwal</summary><div class="ads-grid"><div class="field"><label for="mgBaru">Nama karyawan</label><input id="mgBaru" type="text" maxlength="80" autocomplete="off" placeholder="Nama persis seperti di sheet absensi"></div></div>' +
         '<div class="ads-hari">' + (D.hari || []).map(function (hn, k) {
           return '<div class="field"><label>' + esc(hn) + '</label><select data-nk="' + k + '">' + opsi.map(function (x) { return '<option value="' + esc(x) + '"' + ((k === 6 && x === 'Libur') || (k < 6 && x === (opsi[1] || 'Libur')) ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>';
-        }).join('') + '</div><div class="ads-act"><button type="button" class="pm-btn sm" id="mgTambah">➕ Tambah karyawan</button></div></details>';
+        }).join('') + '</div><div class="ads-act"><button type="button" class="pm-btn sm" id="mgTambah">+ Tambah karyawan</button></div></details>';
     }
     h += '</div>';
     var PT = D.pt || { ada: false, libMin: 0, orang: [] };
@@ -5297,11 +5302,11 @@
       h += '<h4 style="margin:16px 0 0;font-size:15px">Izin per karyawan</h4><p class="pm-sub" style="margin:0">Pilih DEFAULT atau ketik nama karyawan untuk melihat dan mengubah izinnya.</p>' +
         asPilihBar('ptPilih', 'ptList', 'Ketik atau pilih nama karyawan', asNamaPt(), AS.pilPt) +
         '<div id="ptDetail">' + asPtKartu(AS.pilPt) + '</div>' +
-        '<details class="ads-card ads-tambah" style="margin-top:10px"><summary class="ads-nm">➕ Tambah karyawan ke aturan pertukaran</summary><div class="ads-grid"><div class="field"><label for="ptBaru">Nama karyawan</label><input id="ptBaru" type="text" maxlength="80" autocomplete="off" placeholder="Nama persis seperti di sheet absensi"></div></div>' +
+        '<details class="ads-card ads-tambah" style="margin-top:10px"><summary class="ads-nm">+ Tambah karyawan ke aturan pertukaran</summary><div class="ads-grid"><div class="field"><label for="ptBaru">Nama karyawan</label><input id="ptBaru" type="text" maxlength="80" autocomplete="off" placeholder="Nama persis seperti di sheet absensi"></div></div>' +
         '<div class="ads-hari"><div class="field"><label>Boleh libur</label><select id="ptBLibur"><option value="Ya">Ya</option><option value="Tidak" selected>Tidak</option></select></div>' +
         '<div class="field"><label>Boleh pulang cepat</label><select id="ptBCepat"><option value="Ya" selected>Ya</option><option value="Tidak">Tidak</option></select></div>' +
         '<div class="field"><label>Boleh datang lambat</label><select id="ptBLambat"><option value="Ya" selected>Ya</option><option value="Tidak">Tidak</option></select></div></div>' +
-        '<div class="ads-act"><button type="button" class="pm-btn sm" id="ptTambah">➕ Tambah karyawan</button></div></details>';
+        '<div class="ads-act"><button type="button" class="pm-btn sm" id="ptTambah">+ Tambah karyawan</button></div></details>';
     }
     h += '</div>';
     $('asBody').innerHTML = h;
