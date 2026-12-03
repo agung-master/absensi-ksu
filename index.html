@@ -2107,6 +2107,14 @@
   /* tab Kalender/Tabel: masuk ke kartu sendiri, tidak melayang di atas titik-titik */
   .toolbar { padding: 10px 14px; margin-top: 20px; background: var(--glass, #fff); border: 1px solid var(--line); border-radius: var(--r-k, 16px); box-shadow: var(--sh); }
   .toolbar .count { color: var(--muted); font-size: 13.5px; font-weight: 600; }
+
+  /* HP: titik "Hari ini" kembali berupa titik bulat (bukan pil), teks sel dipendekkan agar tidak 3 baris */
+  .kal-miss .sm { display: none; }
+  @media (max-width: 640px) {
+    .kal-c.today::after { content: ""; top: 6px; right: 6px; width: 8px; height: 8px; padding: 0; border-radius: 50%; }
+    .kal-miss .lg { display: none; }
+    .kal-miss .sm { display: inline; }
+  }
 </style>
 <script src="/_aistudio-iframe.js?v=29045eb3"></script></head>
 <body>
@@ -3957,8 +3965,8 @@
       else if (r.st === 'absen') isi = '<span class="kal-s">Absen</span>';
       else if (r.st === 'belum') isi = '<span class="kal-s">Belum absen</span>';
       else {
-        var tMasuk = r.masuk || '<em class="kal-miss">Scan masuk kosong</em>';
-        var tPulang = r.pulang || (tgl === TODAY ? '<em class="kal-miss">Belum pulang</em>' : '<em class="kal-miss">Scan pulang kosong</em>');
+        var tMasuk = r.masuk || '<em class="kal-miss"><span class="lg">Scan masuk kosong</span><span class="sm">Kosong</span></em>';
+        var tPulang = r.pulang || (tgl === TODAY ? '<em class="kal-miss"><span class="lg">Belum pulang</span><span class="sm">Belum</span></em>' : '<em class="kal-miss"><span class="lg">Scan pulang kosong</span><span class="sm">Kosong</span></em>');
         isi = '<span class="kal-t">' + tMasuk + '</span><span class="kal-t">' + tPulang + '</span>';
       }
 
