@@ -3,6 +3,25 @@
 <head>
 <script>(function(){var t=null;try{t=localStorage.getItem('ksu-theme')}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
 
+<script>
+/* ============================================================
+   >>>>>>>>>>>>>>>>>>>>>  TEMPEL DISINI  <<<<<<<<<<<<<<<<<<<<<<
+   Tempel URL Web App dari Apps Script di antara tanda kutip.
+   Contoh: 'https://script.google.com/macros/s/XXXX/exec'
+   ============================================================ */
+window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbw9RSdjaXZTxsU-iT3NyUrgAGuGfqsqnIbvAqpCD3O72-56PVY8Mp4aly5NH4IkQfd6ow/exec';
+/* Prefetch: unduhan data awal dimulai SEKARANG, paralel dengan pemuatan CSS/JS halaman (sebelumnya baru mulai setelah seluruh file selesai dibaca). */
+(function () {
+  try {
+    var u = window.APPS_SCRIPT_URL_CFG;
+    if (!u || !window.fetch) return;
+    window.__initPre = fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + 'action=init&_=' + Date.now(), { cache: 'no-store' });
+    window.__initPre.catch(function () {});
+  } catch (e) { window.__initPre = null; }
+})();
+</script>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="theme-color" content="#14213d">
@@ -2116,7 +2135,7 @@
     .kal-miss .sm { display: inline; }
   }
 </style>
-<script src="/_aistudio-iframe.js?v=29045eb3"></script></head>
+</head>
 <body>
 <div class="wrap">
   <header>
@@ -2764,13 +2783,8 @@
   var SHIFT_MALAM_MASUK_MIN = '12:00';
   var SHIFT_MALAM_MAKS_JAM = 16;
 
-  // ============================================================
-  // >>>>>>>>>>>>>>>>>>>>>  TEMPEL DISINI  <<<<<<<<<<<<<<<<<<<<<<
-  // Tempel URL Web App dari Apps Script di antara tanda kutip.
-  // Contoh: 'https://script.google.com/macros/s/XXXX/exec'
-  // ============================================================
-  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxeEGfgLO-SiOYmX5raq2Sxzuilxn2n8FVts-3z2VDuQL3LA27jglcmpStNEGdylgMn0g/exec';
-  // ============================================================
+  // URL Web App sekarang diisi di bagian "TEMPEL DISINI" pada <head> (paling atas file ini), agar data awal bisa diunduh sebelum skrip utama selesai dimuat.
+  var APPS_SCRIPT_URL = window.APPS_SCRIPT_URL_CFG || '';
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   /* localeCompare(..., 'id') membuat objek pembanding baru di setiap perbandingan (lambat untuk ribuan baris); Collator dibuat sekali. */
@@ -2871,18 +2885,46 @@
     box.textContent = 'Data belum bisa dimuat: ' + (e && e.message ? e.message : e) + '. Muat ulang halaman, atau hubungi admin jika masalah berlanjut.';
   }
 
+  /* Logo perusahaan (bisa ratusan KB) tidak ikut di data awal: dipakai dari simpanan browser bila versinya sama, atau diunduh terpisah SETELAH layar tampil. */
+  function profilSiap(pr) {
+    var lama = null;
+    try { lama = (JSON.parse(localStorage.getItem('absInit') || 'null') || {}).profil || null; } catch (e) {}
+    if (pr && pr.adaLogo && !pr.logo && lama && lama.logo && lama.logoV === pr.logoV) pr.logo = lama.logo;   // versi sama: tidak perlu unduh
+    try { localStorage.setItem('absInit', JSON.stringify({ profil: pr || null })); } catch (e) {}
+    if (pr && pr.adaLogo && !pr.logo) setTimeout(function () { muatLogo(pr); }, 0);
+  }
+  function muatLogo(pr) {
+    function pasang(res) {
+      var lg = res && typeof res.logo === 'string' ? res.logo : '';
+      if (!lg || window.KSU_PROFIL !== pr) return;   // gagal, atau profil sudah diganti (mis. admin menyimpan): jangan menimpa
+      pr.logo = lg;
+      try { localStorage.setItem('absInit', JSON.stringify({ profil: pr })); } catch (e) {}
+      if (window.terapkanProfil) window.terapkanProfil();
+    }
+    if (APPS_SCRIPT_URL) {
+      fetch(APPS_SCRIPT_URL + (APPS_SCRIPT_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=profil&_=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.json(); }).then(pasang).catch(function () { /* logo opsional: tetap tampil inisial */ });
+    } else if (window.google && google.script && google.script.run) {
+      google.script.run.withSuccessHandler(pasang).withFailureHandler(function () {}).getProfilLogo();
+    }
+  }
+
   function api(action, names, ok, fail, fresh) {
     function hasil(res) {
       if (res && res.error) fail(new Error(res.error));
       else {
-        if (action === 'init' && res && res.periods) { try { localStorage.setItem('absInit', JSON.stringify({ profil: res.profil || null })); } catch (e) {} }
+        if (action === 'init' && res && res.periods) { try { profilSiap(res.profil); } catch (e) {} }
         ok(res);
       }
     }
     if (APPS_SCRIPT_URL) {
       var url = APPS_SCRIPT_URL + (APPS_SCRIPT_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action +
                 (names ? '&names=' + encodeURIComponent(names.join('|')) : '') + (fresh ? '&fresh=1' : '') + '&_=' + Date.now();   // selalu unik: browser/proxy tidak boleh memakai respons lama
-      fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(hasil).catch(function (e) {
+      var pre = (action === 'init' && !fresh && window.__initPre) || null; window.__initPre = null;   // data awal yang sudah diunduh sejak <head>
+      var req = pre
+        ? pre.then(function (r) { return r.json(); }).catch(function () { return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }); })
+        : fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); });
+      req.then(hasil).catch(function (e) {
         if (e && e.name === 'SyntaxError') e = new Error('Respons server bukan data yang valid. Pastikan Web App di-deploy dengan akses "Anyone" dan URL /exec sudah yang terbaru');
         else if (e && e.name === 'TypeError') e = new Error('Tidak bisa terhubung ke server. Periksa koneksi internet Anda');
         fail(e);
@@ -6157,7 +6199,7 @@
     $('adPanel').hidden = !AD.token;
     $('adWho').textContent = AD.admin ? 'Masuk sebagai ' + AD.admin : '';
   }
-  function adKeluarLokal() { AD.token = ''; AD.admin = ''; AD.data = { menunggu: [], riwayat: [] }; AD.iz = { menunggu: [], riwayat: [] }; AS = { sub: 'pg', pg: null, tk: null, sh: null, pf: null, cari: '', pilMg: '', pilPt: '' }; adTampilPanel(); }
+  function adKeluarLokal() { AD.token = ''; AD.admin = ''; AD.data = { menunggu: [], riwayat: [] }; AD.iz = { menunggu: [], riwayat: [] }; AS = { sub: 'pg', pg: null, tk: null, sh: null, pf: null, rs: null, cari: '', pilMg: '', pilPt: '' }; adTampilPanel(); }
   function adKeluar() {
     var t = AD.token; adKeluarLokal();
     if (t) apiPost({ action: 'logout', token: t }, function () {}, function () {});
