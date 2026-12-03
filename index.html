@@ -3957,8 +3957,8 @@
       else if (r.st === 'absen') isi = '<span class="kal-s">Absen</span>';
       else if (r.st === 'belum') isi = '<span class="kal-s">Belum absen</span>';
       else {
-        var tMasuk = r.masuk || '<em class="kal-miss">Lupa masuk</em>';
-        var tPulang = r.pulang || (tgl === TODAY ? '<em class="kal-miss">Belum pulang</em>' : '<em class="kal-miss">Lupa pulang</em>');
+        var tMasuk = r.masuk || '<em class="kal-miss">Scan masuk kosong</em>';
+        var tPulang = r.pulang || (tgl === TODAY ? '<em class="kal-miss">Belum pulang</em>' : '<em class="kal-miss">Scan pulang kosong</em>');
         isi = '<span class="kal-t">' + tMasuk + '</span><span class="kal-t">' + tPulang + '</span>';
       }
 
