@@ -9,7 +9,7 @@
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    Contoh: 'https://script.google.com/macros/s/XXXX/exec'
    ============================================================ */
-window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-SZM2pNXd-fxVE6-zn6H95qvPZnU716DWSj5VrPsvUegJa1peH50Jdt4QewmA/exec';
+window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyd3ahLJ7giknb1cKLU7KlgTZhl6v6ia6nX8DTLHlK822UfX2KfUfp7lWqszhLW5Z63rw/exec';
 /* Prefetch: unduhan data awal dimulai SEKARANG, paralel dengan pemuatan CSS/JS halaman (sebelumnya baru mulai setelah seluruh file selesai dibaca). */
 (function () {
   try {
@@ -657,6 +657,10 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
   .pm-absen .pm-ab-oto { background: #fffbeb; border-left: 3px solid #f59e0b; padding: 6px 10px; border-radius: 6px; }
   .pm-hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
   .pm-hint[hidden] { display: none; }
+  .pm-l2 { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #b9cdf0; }
+  .pm-l2[hidden], .pm-tambah[hidden] { display: none; }
+  .pm-l2-t { font-weight: 700; color: var(--brand-dark); font-size: 14px; }
+  .pm-tambah { margin-top: 12px; }
   .pm-bukti { margin-top: 14px; padding: 12px; border: 1px dashed #b9cdf0; border-radius: 10px; background: #f6f9ff; color: var(--ink); }
   .pm-bukti p { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
   .pm-bukti-row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -2348,6 +2352,31 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
         <div class="pm-absen" id="pmAbsen" aria-live="polite" hidden></div>
         <div class="pm-saran no" id="pmMulaiWarn" role="alert" hidden></div>
         <p class="pm-hint" id="pmDurasi">Lama lembur akan dihitung otomatis.</p>
+        <div class="pm-tambah" id="pmTambahBox">
+          <button type="button" class="pm-btn ghost sm" id="pmTambahL">+ Tambah tanggal lembur ke-2</button>
+          <p class="pm-hint">Untuk menukar <b>2 hari lembur</b> dengan <b>1</b> libur / pulang cepat / datang lambat. Lama lembur kedua tanggal dijumlahkan sebagai waktu pengganti.</p>
+        </div>
+        <div class="pm-l2" id="pmL2Box" hidden>
+          <div class="pm-l2-t">Lembur ke-2</div>
+          <div class="pm-row">
+            <div class="field">
+              <label for="pmTglL2">Tanggal lembur ke-2</label>
+              <input id="pmTglL2" type="date" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="pmMulai2">Jam mulai lembur ke-2</label>
+              <input id="pmMulai2" type="time" disabled autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="pmSelesai2">Jam selesai lembur ke-2</label>
+              <input id="pmSelesai2" type="time" disabled autocomplete="off">
+            </div>
+          </div>
+          <div class="pm-absen" id="pmAbsen2" aria-live="polite" hidden></div>
+          <div class="pm-saran no" id="pmMulaiWarn2" role="alert" hidden></div>
+          <p class="pm-hint" id="pmDurasi2">Lama lembur ke-2 akan dihitung otomatis.</p>
+          <button type="button" class="pm-btn ghost sm" id="pmHapusL2">Hapus lembur ke-2</button>
+        </div>
       </fieldset>
 
       <fieldset class="pm-grp" id="pmG3" disabled>
@@ -2577,6 +2606,10 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
       <div class="field" style="margin-top:10px"><label for="pmaTglL">Tanggal lembur</label><input id="pmaTglL" type="date" autocomplete="off"></div>
       <div class="field" style="margin-top:10px"><label for="pmaMulai">Jam mulai lembur</label><input id="pmaMulai" type="time" autocomplete="off"></div>
       <div class="field" style="margin-top:10px"><label for="pmaSelesai">Jam selesai lembur</label><input id="pmaSelesai" type="time" autocomplete="off"></div>
+      <p class="pm-hint">Opsional: isi lembur ke-2 (ketiga kolom) untuk menukar 2 hari lembur dengan 1 penggantian. Kosongkan semuanya jika hanya 1 lembur.</p>
+      <div class="field" style="margin-top:10px"><label for="pmaTglL2">Tanggal lembur ke-2 (opsional)</label><input id="pmaTglL2" type="date" autocomplete="off"></div>
+      <div class="field" style="margin-top:10px"><label for="pmaMulai2">Jam mulai lembur ke-2</label><input id="pmaMulai2" type="time" autocomplete="off"></div>
+      <div class="field" style="margin-top:10px"><label for="pmaSelesai2">Jam selesai lembur ke-2</label><input id="pmaSelesai2" type="time" autocomplete="off"></div>
       <div class="field" style="margin-top:10px">
         <label for="pmaJenis">Diganti dengan</label>
         <select id="pmaJenis" autocomplete="off"><option value="">Pilih jenis penggantian…</option><option value="cepat">Pulang cepat</option><option value="lambat">Datang lambat</option><option value="libur">Libur</option></select>
@@ -2808,6 +2841,15 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
   var IZN = {};   // semua izin disetujui per nama|tanggal (Dinas, Ijin Tidak Masuk, Ijin Pulang, dst.)
   var IZT = {};   // pengajuan Absensi Terlambat yang disetujui (terlambat pada tanggal itu tidak dihitung)
   function nk(n) { return String(n || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  /* Satu catatan tukar bisa menggantikan 2 tanggal lembur (tls); catatan lama hanya punya tl. */
+  function gantiDaftar(ctt) {
+    var out = [];
+    (ctt || []).forEach(function (x) {
+      var tls = (x.tls && x.tls.length) ? x.tls : [x.tl];
+      tls.forEach(function (t) { if (t) out.push({ n: x.n, t: t }); });
+    });
+    return out;
+  }
   function petaSesuai(list) { var m = {}; (list || []).forEach(function (x) { m[nk(x.n) + '|' + x.t] = x; (m['@' + x.t] = m['@' + x.t] || []).push(x); }); return m; }
   function namaKata(a, b) {
     var x = nk(a), y = nk(b);
@@ -3341,7 +3383,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     DB.hariIni = data.hariIni || null;
     TODAY = hariIni();
     if (data.profil) { window.KSU_PROFIL = data.profil; if (window.terapkanProfil) window.terapkanProfil(); }
-    SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); RSN = petaResign(data.resign); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(CTT.map(function (x) { return { n: x.n, t: x.tl }; }));
+    SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); RSN = petaResign(data.resign); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(gantiDaftar(CTT));
 
     if (!DB.periods.length) { showError(new Error('Tidak ada sheet bulanan yang terbaca dari spreadsheet')); return; }
 
@@ -3409,7 +3451,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
       DB.config = data.config;
       DB.hariIni = data.hariIni || null;
     if (data.profil) { window.KSU_PROFIL = data.profil; if (window.terapkanProfil) window.terapkanProfil(); }
-      SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); RSN = petaResign(data.resign); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(CTT.map(function (x) { return { n: x.n, t: x.tl }; }));
+      SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); RSN = petaResign(data.resign); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(gantiDaftar(CTT));
       renderHariIni();
       buildPeriods();
       var perlu = sheetDilihat().filter(function (n) { return !awal[n]; });
@@ -5564,6 +5606,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
 
   function pmSiapForm() {
     $('pmTglL').max = hariIni();
+    $('pmTglL2').max = hariIni();
     $('pmTglG').min = hariIni();
     pmUbahJenis();
     pmUbahKeg();
@@ -5651,22 +5694,33 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     var box = $('pmSaran'), seq = ++PM_SEQ;
     var d = { action: 'info', nama: $('pmNama').value.trim(), jenis: $('pmJenis').value, tglLembur: $('pmTglL').value, mulai: $('pmMulai').value,
       selesai: $('pmSelesai').value, tglGanti: $('pmTglG').value, jamGanti: $('pmJamG').value };
+    var dua = pm2Aktif();
+    if (dua) { d.tglLembur2 = $('pmTglL2').value; d.mulai2 = $('pmMulai2').value; d.selesai2 = $('pmSelesai2').value; }
+    var lengkap2 = !dua || (!!d.tglLembur2 && !!d.mulai2 && !!d.selesai2 && d.mulai2 !== d.selesai2);
     var jam = PM_J[d.jenis] && PM_J[d.jenis].jam;
-    if (d.mulai && d.selesai && d.mulai !== d.selesai && d.jenis && d.jenis !== 'libur' && !(d.nama && d.tglLembur && d.tglGanti)) {
+    if (d.mulai && d.selesai && d.mulai !== d.selesai && d.jenis && d.jenis !== 'libur' && !(d.nama && d.tglLembur && d.tglGanti && lengkap2)) {
       var du = toMin(d.selesai) - toMin(d.mulai); if (du < 0) du += 1440;
+      if (dua) {
+        if (!(d.mulai2 && d.selesai2 && d.mulai2 !== d.selesai2)) { box.className = 'pm-saran'; box.hidden = false; box.textContent = 'Lengkapi data lembur ke-2 untuk melihat kuota waktu pengganti.'; return; }
+        var du2 = toMin(d.selesai2) - toMin(d.mulai2); if (du2 < 0) du2 += 1440;
+        du += du2;
+      }
       box.className = 'pm-saran'; box.hidden = false;
       box.textContent = 'Lembur ' + pmDurTxt(du) + ' berarti ' + (d.jenis === 'cepat' ? 'Anda bisa pulang cepat maksimal ' : 'Anda bisa datang lambat maksimal ') + pmDurTxt(du) +
         (d.jenis === 'cepat' ? ' sebelum jam pulang shift.' : ' setelah jam masuk shift.') + ' Lengkapi nama dan tanggal untuk melihat jam yang tepat.';
       return;
     }
-    if (!d.nama || !d.jenis || !d.tglLembur || !d.mulai || !d.selesai || !d.tglGanti || d.mulai === d.selesai) { box.hidden = true; return; }
+    if (!d.nama || !d.jenis || !d.tglLembur || !d.mulai || !d.selesai || !d.tglGanti || d.mulai === d.selesai || !lengkap2) { box.hidden = true; return; }
     box.className = 'pm-saran'; box.hidden = false; box.textContent = 'Memeriksa data absensi dan jadwal…';
     apiPost(d, function (res) {
       if (seq !== PM_SEQ) return;
       if (!res || !res.lengkap) { box.hidden = true; return; }
       function li(a) { return '<ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; }
       var h = '', bad = res.tolak && res.tolak.length;
-      if (res.kenal && res.kuota > 0) h += '<b>Lembur terverifikasi: ' + esc(pmDurTxt(res.kuota)) + '.</b>';
+      if (res.kenal && res.kuota > 0) {
+        if (res.rinci && res.rinci.length > 1) h += '<b>Lembur terverifikasi: ' + res.rinci.map(function (x) { return esc(pmTglPdk(x.tgl) + ' ' + pmDurTxt(x.kuota)); }).join(' + ') + ' = ' + esc(pmDurTxt(res.kuota)) + ' (total kuota waktu pengganti).</b>';
+        else h += '<b>Lembur terverifikasi: ' + esc(pmDurTxt(res.kuota)) + '.</b>';
+      }
       if (res.jadwal && res.kenal) h += '<div>Jadwal ' + esc(tglPjg(d.tglGanti)) + ': ' + esc(res.jadwal) + '</div>';
       if (res.catatan && res.catatan.length) h += li(res.catatan);
       var sel = pmSelisihPeringatan(d, res);
@@ -5767,17 +5821,157 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     if (masuk && p < toMin(masuk)) return j >= p && j < toMin(masuk);
     return j >= p;
   }
-  function pmSelesaiPeringatan() {
-    var mulai = $('pmMulai').value, selesai = $('pmSelesai').value;
-    if (!PM_ABS_PULANG || !mulai || !selesai || mulai === selesai) return '';
-    if (PM_ABS_MASUK && toMin(PM_ABS_PULANG) < toMin(PM_ABS_MASUK)) return '';
-    var s = toMin(selesai), m = toMin(mulai), p = toMin(PM_ABS_PULANG);
+  function pmSelesaiPeringatanDari(mulai, selesai, masuk, pulang) {
+    if (!pulang || !mulai || !selesai || mulai === selesai) return '';
+    if (masuk && toMin(pulang) < toMin(masuk)) return '';
+    var s = toMin(selesai), m = toMin(mulai), p = toMin(pulang);
     if (s <= m) return '';
     if (s - p > PM_TOL_SELESAI && p > m) {
-      return 'Jam selesai lembur (' + selesai + ') melewati jam pulang tercatat (' + PM_ABS_PULANG + '). Yang diverifikasi hanya ' + fmtMin(p - m) +
-        ' (' + mulai + '–' + PM_ABS_PULANG + '), jadi waktu pengganti dihitung dari lama itu.';
+      return 'Jam selesai lembur (' + selesai + ') melewati jam pulang tercatat (' + pulang + '). Yang diverifikasi hanya ' + fmtMin(p - m) +
+        ' (' + mulai + '–' + pulang + '), jadi waktu pengganti dihitung dari lama itu.';
     }
     return '';
+  }
+  function pmSelesaiPeringatan() { return pmSelesaiPeringatanDari($('pmMulai').value, $('pmSelesai').value, PM_ABS_MASUK, PM_ABS_PULANG); }
+  function pmTglPdk(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (iso || '–'); }
+
+  /* ===== Lembur ke-2 (opsional): tukar 2 hari lembur dengan 1 penggantian ===== */
+  var PM2 = { abs: false, masuk: '', pulang: '', otoJenis: '', minMulai: '', kunci: '', oto: { key: '', mulai: '', selesai: '' }, seq: 0, tmr: null };
+  function pm2Aktif() { return !$('pmL2Box').hidden; }
+  function pm2Kunci(kM, kS) { $('pmMulai2').disabled = !!kM; $('pmSelesai2').disabled = !!kS; }
+  function pm2Status() { PM2.abs = false; PM2.masuk = ''; PM2.pulang = ''; PM2.otoJenis = ''; PM2.minMulai = ''; PM2.kunci = ''; }
+  function pm2Buka() {
+    $('pmL2Box').hidden = false; $('pmTambahBox').hidden = true;
+    $('pmTglL2').max = hariIni();
+    pm2Status(); pm2Kunci(true, true);
+    pm2HitungDurasi(); pmInfoTunda(); pmGerbang();
+    $('pmTglL2').focus();
+  }
+  function pm2Tutup() {
+    $('pmL2Box').hidden = true; $('pmTambahBox').hidden = false;
+    ['pmTglL2', 'pmMulai2', 'pmSelesai2'].forEach(function (id) { $(id).value = ''; });
+    PM2.seq++; pm2Status(); PM2.oto = { key: '', mulai: '', selesai: '' }; pm2Kunci(true, true);
+    $('pmAbsen2').hidden = true; $('pmAbsen2').innerHTML = ''; $('pmMulaiWarn2').hidden = true;
+    pm2HitungDurasi(); pmInfoTunda(); pmGerbang();
+  }
+  function pm2HitungDurasi() {
+    var a = $('pmMulai2').value, b = $('pmSelesai2').value, box = $('pmDurasi2');
+    if (!a || !b) { box.textContent = 'Lama lembur ke-2 akan dihitung otomatis.'; return; }
+    var d = toMin(b) - toMin(a);
+    if (d === 0) { box.textContent = 'Jam mulai dan jam selesai lembur ke-2 tidak boleh sama.'; return; }
+    if (d < 0) d += 1440;
+    box.textContent = 'Lama lembur ke-2: ' + fmtMin(d) + (toMin(b) < toMin(a) ? ' (melewati tengah malam)' : '') + '.';
+  }
+  function pm2MulaiMasalah() { return pmMulaiMasalahDari($('pmTglL2').value, $('pmMulai2').value, PM2.masuk, PM2.pulang, PM2.otoJenis, PM2.minMulai); }
+  function pm2Siap() {
+    if (!pm2Aktif()) return true;
+    if (PM2.kunci || !PM2.abs) return false;
+    var tgl = $('pmTglL2').value, m = $('pmMulai2').value, s = $('pmSelesai2').value;
+    if (!tgl || !m || !s || m === s) return false;
+    if (tgl === $('pmTglL').value) return false;
+    return pm2MulaiMasalah().length === 0;
+  }
+  function pm2CekMulai() {
+    var box = $('pmMulaiWarn2');
+    if (!pm2Aktif()) { box.hidden = true; return []; }
+    var tgl = $('pmTglL2').value;
+    if (tgl && tgl === $('pmTglL').value) {
+      var ms = 'Tanggal lembur ke-2 tidak boleh sama dengan tanggal lembur ke-1.';
+      box.className = 'pm-saran no'; box.textContent = '⚠️ ' + ms; box.hidden = false; pmGerbang();
+      return [ms];
+    }
+    if (PM2.kunci) {
+      box.className = 'pm-saran no';
+      box.innerHTML = '⚠️ ' + esc(PM2.kunci) + ' Jam mulai dan jam selesai lembur ke-2 dikosongkan dan tidak dapat diisi manual.';
+      box.hidden = false; pmGerbang();
+      return [PM2.kunci];
+    }
+    var m = pm2MulaiMasalah();
+    var minHk = pmMinEfektif(tgl, PM2.otoJenis, PM2.minMulai);
+    var sel = pmSelesaiPeringatanDari($('pmMulai2').value, $('pmSelesai2').value, PM2.masuk, PM2.pulang);
+    if (m.length) {
+      box.className = 'pm-saran no';
+      box.innerHTML = m.length === 1 ? '⚠️ ' + esc(m[0]) : '<ul>' + m.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      box.hidden = false;
+    } else if (sel) {
+      box.className = 'pm-saran'; box.innerHTML = '⚠️ ' + esc(sel); box.hidden = false;
+    } else if (tgl && !$('pmMulai2').value && minHk) {
+      box.className = 'pm-saran'; box.textContent = 'ℹ️ Tanggal ini hari kerja (Senin–Sabtu): jam mulai lembur paling awal ' + minHk + '.'; box.hidden = false;
+    } else box.hidden = true;
+    pmGerbang();
+    return m;
+  }
+  function pm2IsiOtomatis(res, tgl) {
+    var key = (res.nama || '') + '|' + tgl;
+    var masalah = pmOtoMasalah(res, tgl);
+    if (masalah.length) {
+      PM2.kunci = masalah.join(' ');
+      PM2.oto = { key: key, mulai: '', selesai: '' };
+      pm2Kunci(true, true);
+      $('pmMulai2').value = ''; $('pmSelesai2').value = '';
+      pm2HitungDurasi(); pm2CekMulai(); pmInfoTunda();
+      return;
+    }
+    PM2.kunci = '';
+    pm2Kunci(!!res.otoMulai, !!res.otoSelesai);
+    if (PM2.oto.key === key) { pm2CekMulai(); return; }
+    PM2.oto = { key: key, mulai: res.otoMulai || '', selesai: res.otoSelesai || '' };
+    $('pmMulai2').value = PM2.oto.mulai; $('pmSelesai2').value = PM2.oto.selesai;
+    pm2HitungDurasi(); pm2CekMulai(); pmInfoTunda();
+  }
+  function pm2OtoBersih() {
+    if (!PM2.oto.key) return;
+    if ($('pmMulai2').value === PM2.oto.mulai) $('pmMulai2').value = '';
+    if ($('pmSelesai2').value === PM2.oto.selesai) $('pmSelesai2').value = '';
+    PM2.oto = { key: '', mulai: '', selesai: '' };
+    pm2HitungDurasi(); pm2CekMulai();
+  }
+  function pm2AbsenTunda() { clearTimeout(PM2.tmr); PM2.tmr = setTimeout(pm2AbsenCek, 350); }
+  function pm2AbsenCek() {
+    if (!pm2Aktif()) return;
+    var box = $('pmAbsen2'), seq = ++PM2.seq;
+    var nama = $('pmNama').value.trim(), keg = $('pmKeg').value, tgl = $('pmTglL2').value;
+    pm2Status(); pm2Kunci(false, false);
+    if (!nama || !keg || !tgl) { box.hidden = true; box.innerHTML = ''; pm2OtoBersih(); pm2CekMulai(); return; }
+    box.className = 'pm-absen'; box.hidden = false;
+    box.innerHTML = '<div class="pm-ab-t">Memuat data absensi…</div>'; pm2CekMulai();
+    apiPost({ action: 'absen', nama: nama, tglLembur: tgl }, function (res) {
+      if (seq !== PM2.seq) return;
+      if (!res || !res.lengkap) { box.hidden = true; pm2OtoBersih(); pm2CekMulai(); return; }
+      var judul = '<div class="pm-ab-t">Data absensi lembur ke-2 ' + esc(res.nama || nama) + ' — ' + esc(tglPjg(tgl)) + '</div>';
+      if (!res.kenal) { box.className = 'pm-absen no'; pm2OtoBersih(); box.innerHTML = judul + 'Nama tidak ditemukan di data absensi.'; pm2CekMulai(); return; }
+      if (!res.adaSheet) { box.className = 'pm-absen no'; pm2OtoBersih(); box.innerHTML = judul + 'Belum ada sheet absensi yang memuat tanggal ini.'; pm2CekMulai(); return; }
+      if (!res.masuk && !res.pulang) {
+        box.className = 'pm-absen no'; pm2OtoBersih();
+        box.innerHTML = judul + 'Tidak ada data absensi (jam masuk dan jam pulang kosong) pada tanggal ini.' + (res.shift ? '<div class="pm-ab-s">Jadwal: ' + esc(res.shift) + '</div>' : '');
+        pm2CekMulai(); return;
+      }
+      PM2.abs = true; PM2.otoJenis = res.otoJenis || ''; PM2.minMulai = res.otoMinMulai || '';
+      var kunci = pmOtoMasalah(res, tgl);
+      var h = judul + '<div class="pm-ab-g">' +
+        '<div><small>Jam masuk</small><b>' + esc(res.masuk || '–') + '</b></div>' +
+        '<div><small>Jam pulang</small><b>' + esc(res.pulang || '–') + '</b></div>' +
+        (res.shift ? '<div><small>Jadwal</small><b>' + esc(res.shift) + '</b></div>' : '') + '</div>';
+      var stTampil = (res.status || []).filter(function (x) { return !/^Lembur/i.test(x); });
+      if (stTampil.length) h += '<div class="pm-ab-s">' + stTampil.map(esc).join(' • ') + '</div>';
+      if (!res.pulang) h += '<div class="pm-ab-s">Jam pulang belum tercatat. Jam selesai lembur belum bisa terisi otomatis.</div>';
+      if (kunci.length) {
+        h += '<div class="pm-ab-s pm-ab-oto">⚙️ <b>Jam lembur dikosongkan.</b> Jam mulai otomatis (' + esc(res.otoMulai) + ') tidak sesuai data absensi, sehingga kolom jam dikunci dan tidak bisa diisi manual.</div>';
+      } else if (res.otoKet) {
+        h += '<div class="pm-ab-s pm-ab-oto">⚙️ <b>Jam lembur terisi otomatis.</b> ' + esc(res.otoKet) + ' ' +
+          (res.otoSelesai ? 'Kolom jam mulai dan jam selesai terkunci dan tidak bisa diubah manual.' : 'Kolom jam mulai dikunci; kolom jam selesai tetap dapat diisi manual.') + '</div>';
+      }
+      box.className = 'pm-absen'; box.innerHTML = h;
+      PM2.masuk = res.masuk || ''; PM2.pulang = res.pulang || '';
+      pm2IsiOtomatis(res, tgl);
+      pm2CekMulai();
+    }, function (e) {
+      if (seq !== PM2.seq) return;
+      pm2OtoBersih();
+      box.className = 'pm-absen no';
+      box.innerHTML = 'Gagal memuat data absensi: ' + esc(e && e.message ? e.message : String(e));
+      pm2CekMulai();
+    });
   }
   function pmCekMulai() {
     var box = $('pmMulaiWarn');
@@ -5815,7 +6009,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     if (keg === 'Lainnya' && !$('pmDetail').value.trim()) return false;
     var m = $('pmMulai').value, s = $('pmSelesai').value;
     if (!$('pmTglL').value || !m || !s || m === s) return false;
-    return pmMulaiMasalah().length === 0;
+    return pmMulaiMasalah().length === 0 && pm2Siap();
   }
   function pmBagian3Siap() {
     var j = $('pmJenis').value;
@@ -5900,6 +6094,8 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
       tglLembur: $('pmTglL').value, mulai: $('pmMulai').value, selesai: $('pmSelesai').value,
       jenis: $('pmJenis').value, tglGanti: $('pmTglG').value, jamGanti: $('pmJamG').value, ket: $('pmKet').value.trim()
     };
+    var dua = pm2Aktif();
+    if (dua) { d.tglLembur2 = $('pmTglL2').value; d.mulai2 = $('pmMulai2').value; d.selesai2 = $('pmSelesai2').value; }
     var s = [];
     if (!d.nama) s.push('nama lengkap');
     if (!d.kegiatan) s.push('jenis kegiatan');
@@ -5907,11 +6103,17 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     if (!d.tglLembur) s.push('tanggal lembur');
     if (!d.mulai) s.push('jam mulai lembur');
     if (!d.selesai) s.push('jam selesai lembur');
+    if (dua) {
+      if (!d.tglLembur2) s.push('tanggal lembur ke-2');
+      if (!d.mulai2) s.push('jam mulai lembur ke-2');
+      if (!d.selesai2) s.push('jam selesai lembur ke-2');
+    }
     if (!d.jenis) s.push('jenis penggantian');
     if (!d.tglGanti) s.push('tanggal penggantian');
     if (d.jenis && d.jenis !== 'libur' && !d.jamGanti) s.push(PM_J[d.jenis].jam.toLowerCase());
     if (s.length) { pmErr('Lengkapi dulu: ' + s.join(', ') + '.'); return; }
     var mm = pmCekMulai();
+    if (dua) mm = mm.concat(pm2CekMulai());
     if (mm.length) { pmErr(mm.join(' ')); return; }
 
     var btn = $('pmKirim');
@@ -5948,11 +6150,18 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     var h = '<h3>' + (ok ? '✅ Permohonan diterima' : '⛔ Permohonan ditolak') + (res.id ? ' <span class="pm-id">' + esc(res.id) + '</span>' : '') + '</h3><p>' + esc(res.pesan || '') + '</p>';
     if (res.alasan && res.alasan.length) h += '<b>Alasan penolakan:</b><ul>' + li(res.alasan) + '</ul>';
     if (res.peringatan && res.peringatan.length) h += '<b>' + (ok ? 'Catatan untuk admin' : 'Catatan tambahan') + ':</b><ul>' + li(res.peringatan) + '</ul>';
+    var Ls = (rs.lembur && rs.lembur.length) ? rs.lembur : (rs.tglLembur ? [{ tgl: rs.tglLembur, mulai: rs.mulai, selesai: rs.selesai, durasi: rs.durasi, masuk: rs.masuk, pulang: rs.pulang, lemburCatat: rs.lemburCatat }] : []);
+    var barisL = '';
+    Ls.forEach(function (x, i) {
+      var sfx = Ls.length > 1 ? ' ke-' + (i + 1) : '';
+      barisL += tr('Lembur' + sfx, x.tgl ? tglPjg(x.tgl) + ', ' + x.mulai + '–' + x.selesai + ' (' + fmtMin(+x.durasi) + ')' : '') +
+        tr('Absensi tercatat pada tanggal lembur' + sfx, (x.masuk || x.pulang) ? 'Masuk ' + (x.masuk || '–') + ', pulang ' + (x.pulang || '–') + (x.lemburCatat !== '' && x.lemburCatat !== undefined ? ' (lembur tercatat ' + fmtMin(+x.lemburCatat) + ')' : '') : 'Tidak ada data') +
+        (Ls.length > 1 && x.kuota ? tr('Lembur terverifikasi' + sfx, fmtMin(+x.kuota)) : '');
+    });
     h += '<table>' +
       tr('Nama', rs.nama) + tr('Kegiatan', rs.kegiatan) +
-      tr('Lembur', rs.tglLembur ? tglPjg(rs.tglLembur) + ', ' + rs.mulai + '–' + rs.selesai + ' (' + fmtMin(+rs.durasi) + ')' : '') +
-      tr('Absensi tercatat pada tanggal lembur', (rs.masuk || rs.pulang) ? 'Masuk ' + (rs.masuk || '–') + ', pulang ' + (rs.pulang || '–') + (rs.lemburCatat !== '' && rs.lemburCatat !== undefined ? ' (lembur tercatat ' + fmtMin(+rs.lemburCatat) + ')' : '') : 'Tidak ada data') +
-      tr('Lembur terverifikasi (kuota)', rs.kuota ? fmtMin(+rs.kuota) : '') +
+      barisL +
+      tr(Ls.length > 1 ? 'Total lembur terverifikasi (kuota)' : 'Lembur terverifikasi (kuota)', rs.kuota ? fmtMin(+rs.kuota) : '') +
       tr('Jam yang boleh dipilih', rs.batasMin ? rs.batasMin + ' – ' + rs.batasMax : '') +
       tr('Diganti dengan', rs.jenis ? rs.jenis + ', ' + tglPjg(rs.tglGanti) + (rs.jamGanti ? ' pukul ' + rs.jamGanti : '') : '') +
       '</table>';
@@ -5978,6 +6187,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     $('pmSaran').hidden = true; PM_SEQ++;
     $('pmAbsen').hidden = true; $('pmAbsen').innerHTML = ''; PM_ABS_SEQ++; PM_ABS_MASUK = ''; PM_ABS_PULANG = ''; PM_OTO_JENIS = ''; PM_MULAI_MIN = ''; PM_OTO = { key: '', mulai: '', selesai: '' }; PM_OTO_RES = null; $('pmMulaiWarn').hidden = true;
     PM_KUNCI = ''; PM_ABS_OK = false; pmKunciJam(false, false);
+    pm2Tutup();
     PM_IZIN = null; pmIsiJenis(); pmUbahKeg(); pmHitungDurasi(); pmGerbang();
   }
 
@@ -6051,10 +6261,13 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     var j = $('pmaJenis').value, k = $('pmaKeg').value;
     var ok = !!$('pmaNama').value.trim() && !!k && (k !== 'Lainnya' || !!$('pmaDetail').value.trim()) && !!$('pmaTglL').value &&
       !!$('pmaMulai').value && !!$('pmaSelesai').value && !!j && !!$('pmaTglG').value && (j === 'libur' || !!$('pmaJamG').value);
+    var t2 = $('pmaTglL2').value, m2 = $('pmaMulai2').value, s2 = $('pmaSelesai2').value;
+    if (!((!t2 && !m2 && !s2) || (t2 && m2 && s2))) ok = false;   // lembur ke-2: kosong semua atau lengkap semua
+    if (t2 && t2 === $('pmaTglL').value) ok = false;
     $('pmaSimpan').disabled = !ok || PMA_JALAN;
   }
   function pmaBuka() {
-    ['pmaNama', 'pmaKeg', 'pmaDetail', 'pmaTglL', 'pmaMulai', 'pmaSelesai', 'pmaJenis', 'pmaTglG', 'pmaJamG', 'pmaKet'].forEach(function (id) { $(id).value = ''; });
+    ['pmaNama', 'pmaKeg', 'pmaDetail', 'pmaTglL', 'pmaMulai', 'pmaSelesai', 'pmaTglL2', 'pmaMulai2', 'pmaSelesai2', 'pmaJenis', 'pmaTglG', 'pmaJamG', 'pmaKet'].forEach(function (id) { $(id).value = ''; });
     $('pmaPaksa').checked = false; $('pmaPaksaBox').hidden = true; $('pmaErr').hidden = true;
     PMA_JALAN = false; $('pmaSimpan').textContent = 'Simpan & terapkan'; $('pmaBatal').disabled = false;
     pmaUbah();
@@ -6068,7 +6281,8 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     var btn = $('pmaSimpan'); btn.disabled = true; btn.textContent = 'Memproses… mohon tunggu'; $('pmaBatal').disabled = true;
     $('pmaErr').hidden = true;
     apiPost({ action: 'pmInput', token: AD.token, nama: $('pmaNama').value.trim(), kegiatan: $('pmaKeg').value, detail: $('pmaDetail').value.trim(),
-      tglLembur: $('pmaTglL').value, mulai: $('pmaMulai').value, selesai: $('pmaSelesai').value, jenis: $('pmaJenis').value,
+      tglLembur: $('pmaTglL').value, mulai: $('pmaMulai').value, selesai: $('pmaSelesai').value,
+      tglLembur2: $('pmaTglL2').value, mulai2: $('pmaMulai2').value, selesai2: $('pmaSelesai2').value, jenis: $('pmaJenis').value,
       tglGanti: $('pmaTglG').value, jamGanti: $('pmaJamG').value, ket: $('pmaKet').value.trim(), paksa: $('pmaPaksa').checked }, function (res) {
       PMA_JALAN = false; btn.textContent = 'Simpan & terapkan'; $('pmaBatal').disabled = false;
       $('pmaBack').hidden = true;
@@ -6306,14 +6520,35 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
       });
   }
 
+  /* Rincian per lembur dari satu permohonan: kolom lembur bisa berisi 2 nilai dipisah " | " (tukar 2 lembur = 1 penggantian). */
+  function pmBagiSel(v) {
+    var s = (v === undefined || v === null) ? '' : String(v);
+    if (s.indexOf('|') < 0) return [s.trim()];
+    return s.split('|').map(function (x) { x = x.trim(); return x === '-' ? '' : x; });
+  }
+  function pmRinciL(o) {
+    var t = (String(o.tglLembur || '').match(/\d{4}-\d{2}-\d{2}/g) || []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    var n = Math.max(t.length, 1);
+    function f(v) { var a = pmBagiSel(v); while (a.length < n) a.push(''); return a; }
+    var m = f(o.mulai), s = f(o.selesai), d = f(o.durasi), ms = f(o.masuk), pl = f(o.pulang), lc = f(o.lemburCatat), sh = f(o.shiftLembur), out = [];
+    for (var i = 0; i < n; i++) out.push({ tgl: t[i] || '', mulai: m[i], selesai: s[i], durasi: d[i], masuk: ms[i], pulang: pl[i], lemburCatat: lc[i], shift: sh[i] });
+    return out;
+  }
+
   function adKartu(o) {
     var st = o.status || 'Menunggu';
     var stChip = st === 'Disetujui' ? 'ok' : (st.indexOf('Ditolak') === 0 ? 'abs' : 'inc');
     var jChip = o.jenis === 'Pulang Cepat' ? 'early' : (o.jenis === 'Datang Lambat' ? 'late' : 'ot');
     function kv(l, v) { return '<div><span>' + l + '</span><b>' + (v || '–') + '</b></div>'; }
-    var lembur = o.tglLembur ? esc(tglPjg(o.tglLembur)) + '<br>' + esc(o.mulai) + '–' + esc(o.selesai) + ' (' + esc(fmtMin(+o.durasi)) + ')' : '';
-    var absen = (o.masuk || o.pulang) ? 'Masuk ' + esc(o.masuk || '–') + ', pulang ' + esc(o.pulang || '–') +
-      (o.lemburCatat !== '' ? '<br>Lembur tercatat ' + esc(fmtMin(+o.lemburCatat)) : '') : 'Tidak ada data';
+    var RL = pmRinciL(o), banyakL = RL.length > 1;
+    var lembur = RL.map(function (x, i) {
+      return x.tgl ? (banyakL ? '<i>Ke-' + (i + 1) + ':</i> ' : '') + esc(tglPjg(x.tgl)) + '<br>' + esc(x.mulai) + '–' + esc(x.selesai) + ' (' + esc(fmtMin(+x.durasi)) + ')' : '';
+    }).filter(Boolean).join('<br><br>');
+    var absen = RL.map(function (x, i) {
+      var pf = banyakL ? '<i>Ke-' + (i + 1) + ':</i> ' : '';
+      return (x.masuk || x.pulang) ? pf + 'Masuk ' + esc(x.masuk || '–') + ', pulang ' + esc(x.pulang || '–') +
+        (x.lemburCatat !== '' ? '<br>Lembur tercatat ' + esc(fmtMin(+x.lemburCatat)) : '') : pf + 'Tidak ada data';
+    }).join('<br><br>');
     var ganti = esc(tglPjg(o.tglGanti)) + (o.jamGanti ? '<br>pukul ' + esc(o.jamGanti) : '');
     var h = '<article class="pm-it st-' + esc(st.replace(/\s+/g, '-')) + '">' +
       '<div class="pm-it-h"><b>' + esc(o.nama) + '</b><span class="chip ' + jChip + '">' + esc(o.jenis) + '</span><span class="chip ' + stChip + '">' + esc(st) + '</span>' + (String(o.catatan || '').indexOf('Diinput langsung') === 0 ? '<span class="chip inc">Input admin</span>' : '') + '<span class="pm-it-id">' + esc(o.id) + '</span></div>' +
@@ -6387,6 +6622,14 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     var now = new Date();
     var cetakTxt = now.getDate() + ' ' + BULAN[now.getMonth()] + ' ' + now.getFullYear() + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes());
 
+    var RL = pmRinciL(o), blokB = '', blokC = '';
+    RL.forEach(function (x, i) {
+      var sf = RL.length > 1 ? ' ke-' + (i + 1) : '';
+      blokB += tr('Tanggal lembur' + sf, v(x.tgl ? tglPjg(x.tgl) : '')) + tr('Jam lembur' + sf + ' (diajukan)', v(x.mulai) + ' s/d ' + v(x.selesai)) +
+        tr('Lama lembur' + sf + ' (diajukan)', x.durasi ? esc(fmtMin(+x.durasi)) + ' (' + esc(x.durasi) + ' menit)' : '–');
+      blokC += tr('Shift terjadwal pada tanggal lembur' + sf, v(x.shift)) + tr('Jam masuk tercatat' + sf, v(x.masuk)) + tr('Jam pulang tercatat' + sf, v(x.pulang)) +
+        tr('Lembur tercatat menurut absensi' + sf, x.lemburCatat !== '' && x.lemburCatat !== undefined ? esc(fmtMin(+x.lemburCatat)) + ' (' + esc(x.lemburCatat) + ' menit)' : '–');
+    });
     var h = '<div class="pr-kop">' + pfKopLogo() + '<h1>' + esc(pfNama().toUpperCase()) + '</h1><h2>FORMULIR PERMOHONAN PENGGANTIAN LEMBUR</h2><p>Arsip hard file kantor</p></div>' +
       '<div class="pr-meta"><div><b>No. Dokumen:</b> ' + v(o.id) + '</div><div><b>Dicetak:</b> ' + esc(cetakTxt) + (AD.admin ? ' oleh ' + esc(AD.admin) : '') + '</div></div>' +
       '<div class="pr-stamp"><span>' + esc(stempel) + '</span></div>' +
@@ -6394,13 +6637,10 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
       '<h3>A. DATA PEMOHON</h3><table>' + tr('Nama lengkap', v(o.nama)) + tr('Tanggal &amp; waktu pengajuan', v(o.diajukan)) + '</table>' +
 
       '<h3>B. DETAIL LEMBUR YANG DILAKSANAKAN</h3><table>' +
-      tr('Kegiatan', v(o.kegiatan)) + tr('Tanggal lembur', v(o.tglLembur ? tglPjg(o.tglLembur) : '')) +
-      tr('Jam lembur (diajukan)', v(o.mulai) + ' s/d ' + v(o.selesai)) +
-      tr('Lama lembur (diajukan)', o.durasi ? esc(fmtMin(+o.durasi)) + ' (' + esc(o.durasi) + ' menit)' : '–') + '</table>' +
+      tr('Kegiatan', v(o.kegiatan)) + blokB + '</table>' +
 
       '<h3>C. HASIL PEMERIKSAAN DATA ABSENSI</h3><table>' +
-      tr('Shift terjadwal pada tanggal lembur', v(o.shiftLembur)) + tr('Jam masuk tercatat', v(o.masuk)) + tr('Jam pulang tercatat', v(o.pulang)) +
-      tr('Lembur tercatat menurut absensi', o.lemburCatat !== '' && o.lemburCatat !== undefined ? esc(fmtMin(+o.lemburCatat)) + ' (' + esc(o.lemburCatat) + ' menit)' : '–') +
+      blokC +
       tr('Hasil verifikasi sistem', verifLines.length ? '<ul class="pr-log">' + verifLines.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '–') + '</table>' +
 
       '<h3>D. PERMOHONAN PENGGANTIAN</h3><table>' +
@@ -6504,6 +6744,16 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
       var b = e.target.closest ? e.target.closest('#pmBuktiKirim') : null;
       if (b) pmKirimBukti();
     });
+    $('pmTambahL').onclick = pm2Buka;
+    $('pmHapusL2').onclick = pm2Tutup;
+    ['pmTglL2', 'pmMulai2', 'pmSelesai2'].forEach(function (id) {
+      $(id).addEventListener('input', pmInfoTunda); $(id).addEventListener('change', pmInfoTunda);
+      $(id).addEventListener('input', pmGerbang); $(id).addEventListener('change', pmGerbang);
+    });
+    ['pmMulai2', 'pmSelesai2'].forEach(function (id) { $(id).addEventListener('input', pm2HitungDurasi); $(id).addEventListener('input', pm2CekMulai); $(id).addEventListener('change', pm2CekMulai); });
+    ['pmNama', 'pmKeg', 'pmTglL2'].forEach(function (id) { $(id).addEventListener('input', pm2AbsenTunda); $(id).addEventListener('change', pm2AbsenTunda); });
+    $('pmTglL2').addEventListener('input', pm2CekMulai); $('pmTglL2').addEventListener('change', pm2CekMulai);
+    $('pmTglL').addEventListener('input', pm2CekMulai); $('pmTglL').addEventListener('change', pm2CekMulai);
     $('pmKirim').onclick = pmKirim;
     pmGerbang();
     window.addEventListener('pageshow', function () { setTimeout(function () { pmKosongkan(false); }, 0); });
@@ -6529,7 +6779,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyTDmFDx-S
     $('pmaSimpan').onclick = pmaSimpan;
     $('pmaBack').addEventListener('mousedown', function (e) { if (e.target === $('pmaBack')) pmaTutup(); });
     ['pmaKeg', 'pmaJenis'].forEach(function (id) { $(id).addEventListener('change', pmaUbah); });
-    ['pmaNama', 'pmaDetail', 'pmaTglL', 'pmaMulai', 'pmaSelesai', 'pmaTglG', 'pmaJamG', 'pmaKet'].forEach(function (id) {
+    ['pmaNama', 'pmaDetail', 'pmaTglL', 'pmaMulai', 'pmaSelesai', 'pmaTglL2', 'pmaMulai2', 'pmaSelesai2', 'pmaTglG', 'pmaJamG', 'pmaKet'].forEach(function (id) {
       $(id).addEventListener('input', pmaGerbang); $(id).addEventListener('change', pmaGerbang);
     });
     $('izaBatal').onclick = izaTutup;
