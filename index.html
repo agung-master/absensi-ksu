@@ -9,7 +9,7 @@
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    Contoh: 'https://script.google.com/macros/s/XXXX/exec'
    ============================================================ */
-window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyd3ahLJ7giknb1cKLU7KlgTZhl6v6ia6nX8DTLHlK822UfX2KfUfp7lWqszhLW5Z63rw/exec';
+window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbz6lQkKYrSF8TdA70zkxHlt1bG12S6Y4GkkDkuPAbikcIgHhj5UDORrolL8pcV-YpCbqA/exec';
 /* Prefetch: unduhan data awal dimulai SEKARANG, paralel dengan pemuatan CSS/JS halaman (sebelumnya baru mulai setelah seluruh file selesai dibaca). */
 (function () {
   try {
@@ -3419,7 +3419,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyd3ahLJ7g
   var LAST_LOAD = Date.now();
   var LAST_SIG = '';   // sidik data terakhir: pemuatan otomatis yang hasilnya sama tidak membangun ulang apa pun
   var AUTO_MIN_JEDA = 60 * 1000;
-  var AUTO_INTERVAL = 5 * 60 * 1000;
+  var AUTO_INTERVAL = 2 * 60 * 1000;
 
   function sheetDilihat() {
     if (S.periode && PMAP[S.periode]) return [PMAP[S.periode].name];
