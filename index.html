@@ -9,7 +9,7 @@
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    Contoh: 'https://script.google.com/macros/s/XXXX/exec'
    ============================================================ */
-window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokdgijUdEczW36dhPekiAdh-ZPFtwFJGp-E9XkdK86P34APMPeeEXugqb8mk/exec';
+window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbw3_ghnUPTy1tEbIYoRR8LahFgzrgEdtpbcjJCYW-vR6uMt5kQEnlMupquFtsl6MAPIUA/exec';
 /* Prefetch: unduhan data awal dimulai SEKARANG, paralel dengan pemuatan CSS/JS halaman (sebelumnya baru mulai setelah seluruh file selesai dibaca). */
 (function () {
   try {
@@ -2139,7 +2139,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
     .kal-miss .sm { display: inline; }
   }
 </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 <div class="wrap">
   <header>
@@ -2951,40 +2951,186 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
     }
   }
 
-  function api(action, names, ok, fail, fresh) {
-    function hasil(res) {
-      if (res && res.error) fail(new Error(res.error));
-      else {
-        if (action === 'init' && res && res.periods) { try { profilSiap(res.profil); } catch (e) {} }
-        ok(res);
-      }
+  /* === Client Multi-Tier SWR Cache (IndexedDB + Memory + In-Flight Deduplication) === */
+  var KSU_CACHE = (function () {
+    var DB_NAME = 'ksu_absensi_swr_v1', STORE = 'kv', MEM = {}, MAX_AGE = 24 * 3600 * 1000;
+    var dbP = null;
+    function buka() {
+      if (dbP) return dbP;
+      if (!window.indexedDB) return Promise.resolve(null);
+      dbP = new Promise(function (resolve) {
+        try {
+          var req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = function (e) {
+            var d = e.target.result;
+            if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+      return dbP;
     }
+    function get(k) {
+      var m = MEM[k];
+      if (m && (Date.now() - m.t < MAX_AGE)) return Promise.resolve(m);
+      return buka().then(function (db) {
+        if (!db) {
+          try { var raw = sessionStorage.getItem('ksu_swr:' + k); if (raw) { var p = JSON.parse(raw); if (p && Date.now() - p.t < MAX_AGE) return (MEM[k] = p); } } catch (e) {}
+          return null;
+        }
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(STORE, 'readonly').objectStore(STORE).get(k);
+            tx.onsuccess = function () {
+              var v = tx.result;
+              if (v && v.d && Date.now() - v.t < MAX_AGE) { MEM[k] = v; resolve(v); }
+              else resolve(null);
+            };
+            tx.onerror = function () { resolve(null); };
+          } catch (e) { resolve(null); }
+        });
+      });
+    }
+    function put(k, d) {
+      var item = { t: Date.now(), d: d };
+      MEM[k] = item;
+      buka().then(function (db) {
+        if (!db) {
+          try { if (k === 'init') sessionStorage.setItem('ksu_swr:' + k, JSON.stringify(item)); } catch (e) {}
+          return;
+        }
+        try {
+          var tx = db.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).put(item, k);
+        } catch (e) {}
+      });
+    }
+    function clear() {
+      MEM = {};
+      buka().then(function (db) {
+        if (!db) return;
+        try { db.transaction(STORE, 'readwrite').objectStore(STORE).clear(); } catch (e) {}
+      });
+      try { sessionStorage.removeItem('ksu_swr:init'); } catch (e) {}
+    }
+    return { get: get, put: put, clear: clear };
+  })();
+
+  var INFLIGHT_REQ = {};
+  function apiFetchJson_(action, names, fresh) {
+    var key = action + ':' + (names ? names.join('|') : '') + ':' + (fresh ? '1' : '0');
+    if (INFLIGHT_REQ[key]) return INFLIGHT_REQ[key];
+    var p;
     if (APPS_SCRIPT_URL) {
       var url = APPS_SCRIPT_URL + (APPS_SCRIPT_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action +
-                (names ? '&names=' + encodeURIComponent(names.join('|')) : '') + (fresh ? '&fresh=1' : '') + '&_=' + Date.now();   // selalu unik: browser/proxy tidak boleh memakai respons lama
-      var pre = (action === 'init' && !fresh && window.__initPre) || null; window.__initPre = null;   // data awal yang sudah diunduh sejak <head>
-      var req = pre
+                (names ? '&names=' + encodeURIComponent(names.join('|')) : '') + (fresh ? '&fresh=1' : '') + '&_=' + Date.now();
+      var pre = (action === 'init' && !fresh && window.__initPre) || null; window.__initPre = null;
+      p = (pre
         ? pre.then(function (r) { return r.json(); }).catch(function () { return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }); })
-        : fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); });
-      req.then(hasil).catch(function (e) {
-        if (e && e.name === 'SyntaxError') e = new Error('Respons server bukan data yang valid. Pastikan Web App di-deploy dengan akses "Anyone" dan URL /exec sudah yang terbaru');
-        else if (e && e.name === 'TypeError') e = new Error('Tidak bisa terhubung ke server. Periksa koneksi internet Anda');
-        fail(e);
+        : fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); })
+      ).catch(function (e) {
+        if (e && e.name === 'SyntaxError') throw new Error('Respons server bukan data yang valid. Pastikan Web App di-deploy dengan akses "Anyone" dan URL /exec sudah yang terbaru');
+        if (e && e.name === 'TypeError') throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet Anda');
+        throw e;
       });
     } else if (window.google && google.script && google.script.run) {
-      var run = google.script.run.withSuccessHandler(hasil).withFailureHandler(fail);
-      if (action === 'init') run.getInit(!!fresh); else run.getSheetsData(names, !!fresh);
+      p = new Promise(function (resolve, reject) {
+        var run = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+        if (action === 'init') run.getInit(!!fresh); else run.getSheetsData(names, !!fresh);
+      });
     } else {
-      fail(new Error('URL Apps Script belum diisi. Isi APPS_SCRIPT_URL di bagian TEMPEL DISINI'));
+      p = Promise.reject(new Error('URL Apps Script belum diisi. Isi APPS_SCRIPT_URL di bagian TEMPEL DISINI'));
     }
+    p = p.then(function (res) {
+      delete INFLIGHT_REQ[key];
+      if (res && res.error) throw new Error(res.error);
+      if (action === 'init' && res && res.periods) {
+        try { profilSiap(res.profil); } catch (e) {}
+        KSU_CACHE.put('init', res);
+      } else if (action === 'sheets' && res) {
+        Object.keys(res).forEach(function (nm) { if (res[nm]) KSU_CACHE.put('sh:' + nm, res[nm]); });
+      }
+      return res;
+    }, function (err) {
+      delete INFLIGHT_REQ[key];
+      throw err;
+    });
+    INFLIGHT_REQ[key] = p;
+    return p;
   }
 
+  function api(action, names, ok, fail, fresh) {
+    if (fresh) KSU_CACHE.clear();
+    if (action === 'sheets' && !fresh && names && names.length) {
+      Promise.all(names.map(function (n) { return KSU_CACHE.get('sh:' + n).then(function (v) { return { n: n, v: v }; }); })).then(function (hits) {
+        var out = {}, miss = [];
+        hits.forEach(function (h) { if (h.v && h.v.d) out[h.n] = h.v.d; else miss.push(h.n); });
+        if (!miss.length) { ok(out); return; }
+        apiFetchJson_('sheets', miss, false).then(function (res) {
+          for (var k in res) out[k] = res[k];
+          ok(out);
+        }, fail);
+      });
+      return;
+    }
+    apiFetchJson_(action, names, fresh).then(ok, fail);
+  }
+
+  function sigData_(data) {
+    try {
+      return JSON.stringify([data.sheets, data.periods, data.config, data.sesuai, data.izt, data.izn, data.resign, data.ctt, data.tks, data.profil, data.hariIni, hariIni()]);
+    } catch (e) { return ''; }
+  }
+
+  function prefetchTetangga_() {
+    if (!PKEYS.length) return;
+    var cur = (S.periode && PMAP[S.periode]) ? PKEYS.indexOf(S.periode) : (PKEYS.length - 1);
+    var cand = [];
+    for (var d = 1; d <= 2; d++) {
+      if (cur - d >= 0) {
+        var nm = PMAP[PKEYS[cur - d]].name;
+        if (!LOADED[nm]) cand.push(nm);
+      }
+    }
+    if (!cand.length) return;
+    Promise.all(cand.map(function (n) { return KSU_CACHE.get('sh:' + n).then(function (v) { return v ? null : n; }); })).then(function (res) {
+      var miss = res.filter(Boolean);
+      if (miss.length) apiFetchJson_('sheets', miss, false).catch(function () {});
+    });
+  }
+
+  var _SWR_BOOTED = false;
   function mulaiAwal() {
-    // Data absensi TIDAK ditampilkan dari localStorage: layar "Memuat data absensi…" tetap tampil sampai data dari server tiba.
-    // Pemuatan awal TIDAK memakai fresh: cache server otomatis dibuang setiap ada perubahan data (sistem generasi cache),
-    // jadi isinya tetap terbaru. Memaksa fresh di sini membuat setiap pengguna menghitung ulang seluruh spreadsheet
-    // dan itulah yang membuat aplikasi melambat saat dibuka banyak orang. Tombol "Muat ulang data" tetap fresh.
-    api('init', null, init, showError, false);
+    var netP = apiFetchJson_('init', null, false);
+    KSU_CACHE.get('init').then(function (hit) {
+      if (hit && hit.d && hit.d.periods && hit.d.periods.length) {
+        _SWR_BOOTED = true;
+        LAST_SIG = sigData_(hit.d);
+        init(hit.d);
+        var btn = $('btnReload');
+        if (btn) { btn.textContent = '↻ Menyegarkan…'; btn.title = 'Memeriksa pembaruan data terbaru di latar belakang'; }
+        netP.then(function (freshData) {
+          if (btn) { btn.textContent = '↻ Muat ulang data'; btn.title = ''; }
+          var newSig = sigData_(freshData);
+          if (newSig && newSig !== LAST_SIG) {
+            LAST_SIG = newSig;
+            terapkanDataSegar_(freshData);
+          } else {
+            LAST_LOAD = Date.now();
+          }
+          setTimeout(prefetchTetangga_, 400);
+        }, function () {
+          if (btn) { btn.textContent = '↻ Muat ulang data'; btn.title = ''; }
+        });
+        return;
+      }
+      netP.then(function (data) {
+        LAST_SIG = sigData_(data);
+        init(data);
+        setTimeout(prefetchTetangga_, 400);
+      }, showError);
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulaiAwal); else setTimeout(mulaiAwal, 0);
@@ -3060,7 +3206,10 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
     (data.j || []).forEach(function (x) { JAD[nk(x[0]) + '|' + x[1]] = x; });
     var TXT = {};   // keterangan teks manual di sheet (Sakit / Cuti / Izin / Dinas / Resign) tanpa scan
     (data.t || []).forEach(function (x) { TXT[nk(x[0]) + '|' + x[1]] = { j: x[2], k: x[3] || '' }; });
-    data.k.forEach(function (n) { DB.names[n] = true; });
+    var empMeta = data.k.map(function (n) {
+      DB.names[n] = true;
+      return { nama: n, low: n.toLowerCase(), norm: nk(n), rsnT: RSN[nk(n)] || '' };
+    });
     data.r.forEach(function (row) {
       rec[row[0] + '|' + row[1]] = row;
       has[row[1]] = true;
@@ -3073,28 +3222,42 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
       if (tgl > batas) return;
       var p = tgl.split('-'), y = +p[0], m = +p[1], d = +p[2];
       var dow = new Date(y, m - 1, d).getDay();
-      data.k.forEach(function (nama) {
+      var hasToday = !LIBUR_JIKA_SEMUA_KOSONG || !!has[tgl];
+      for (var ei = 0; ei < empMeta.length; ei++) {
+        var em = empMeta[ei], nama = em.nama;
         var key = nama + '|' + tgl;
-        if (SEEN[key]) return;
+        if (SEEN[key]) continue;
         SEEN[key] = true;
         var row = rec[key];
-        if (!row && sudahResign(nama, tgl)) return;   // sudah resign: tidak dibuat catatan tidak hadir / belum absen
-        var r = { nama: nama, tgl: tgl, y: y, m: m, d: d, dow: dow, masuk: '', pulang: '', telat: 0, lembur: 0, cepat: 0, st: '', mg: false, malam: false, adj: cariSesuai(nama, tgl) };
+        if (!row && em.rsnT && tgl > em.rsnT) continue;   // sudah resign: tidak dibuat catatan tidak hadir / belum absen
+        var r = { nama: nama, _namaLow: em.low, tgl: tgl, y: y, m: m, d: d, dow: dow, masuk: '', pulang: '', _mMin: -1, _pMin: -1, _durMin: 0, telat: 0, lembur: 0, cepat: 0, st: '', mg: false, malam: false, adj: cariSesuai(nama, tgl) };
         r.iz = cariIzinHari(nama, tgl);
-        var blok = r.iz.filter(function (x) { return x.j === 'Dinas' || x.j === 'Cuti' || x.j === 'Ijin Tidak Masuk'; })[0];
+        var blok = null;
+        for (var bi = 0; bi < r.iz.length; bi++) {
+          var jn = r.iz[bi].j;
+          if (jn === 'Dinas' || jn === 'Cuti' || jn === 'Ijin Tidak Masuk') { blok = r.iz[bi]; break; }
+        }
         if (row) {
           r.masuk = row[2]; r.pulang = row[3]; r.st = 'hadir';
           if (r.masuk && r.masuk === r.pulang) r.pulang = '';
           if (dow === 0 || (lib[key] && !r.adj)) hitungMinggu(r); else hitung(r);
         } else if (blok) { r.st = 'izin'; r.izBlok = blok; }
-        else if (TXT[nk(nama) + '|' + tgl]) { var tx = TXT[nk(nama) + '|' + tgl]; r.st = 'izin'; r.izBlok = { j: tx.j, k: tx.k, a: '', b: '' }; r.iz = [{ n: nama, t: tgl, j: tx.j, k: tx.k, a: '', b: '' }]; }
+        else if (TXT[em.norm + '|' + tgl]) { var tx = TXT[em.norm + '|' + tgl]; r.st = 'izin'; r.izBlok = { j: tx.j, k: tx.k, a: '', b: '' }; r.iz = [{ n: nama, t: tgl, j: tx.j, k: tx.k, a: '', b: '' }]; }
         else if (r.adj && r.adj.j === 'libur') r.st = 'libur';
         else if (dow === 0) r.st = 'libur';
-        else if (LIBUR_JIKA_SEMUA_KOSONG && !has[tgl]) r.st = 'libur';
+        else if (!hasToday) r.st = 'libur';
         else if (tgl === TODAY) r.st = 'belum';
         else r.st = 'absen';
+        r._mMin = r.masuk ? toMin(r.masuk) : -1;
+        r._pMin = r.pulang ? toMin(r.pulang) : -1;
+        if (r._mMin >= 0 && r._pMin >= 0) {
+          var dr = r._pMin - r._mMin;
+          if (dr < 0) dr += 1440;
+          r._durMin = dr > 0 ? dr : 0;
+        }
+        r._sfMask = computeSfMask_(r);
         DB.records.push(r);
-      });
+      }
     });
   }
 
@@ -3138,7 +3301,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
 
   function refresh() {
     var need = (S.periode && PMAP[S.periode] ? [PMAP[S.periode].name] : sheetsFor(S.tahun, S.bulan)).filter(function (n) { return !LOADED[n]; });
-    if (!need.length) { render(); return; }
+    if (!need.length) { render(); setTimeout(prefetchTetangga_, 250); return; }
     if (LOADING) return;
     LOADING = true;
     setBusy();
@@ -3362,7 +3525,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
     $('hdX').onclick = tutupHadir;
     $('hdClose2').onclick = tutupHadir;
     $('hdBack').onclick = tutupHadir;
-    $('hdCari').addEventListener('input', function () { HD.cari = this.value.trim().toLowerCase(); renderDaftarHadir(); $('hdBody').scrollTop = 0; });
+    var tHdCari = 0; $('hdCari').addEventListener('input', function () { var v = this.value.trim().toLowerCase(); clearTimeout(tHdCari); tHdCari = setTimeout(function () { HD.cari = v; renderDaftarHadir(); $('hdBody').scrollTop = 0; }, 80); });
     $('hdUrut').addEventListener('change', function () { HD.urut = this.value; renderDaftarHadir(); $('hdBody').scrollTop = 0; });
     document.addEventListener('keydown', function (e) {
       if (!HD.buka) return;
@@ -3424,6 +3587,28 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
   function sheetDilihat() {
     if (S.periode && PMAP[S.periode]) return [PMAP[S.periode].name];
     return sheetsFor(S.tahun, S.bulan);
+  }
+
+  function terapkanDataSegar_(data) {
+    DB.periods = data.periods || [];
+    DB.config = data.config;
+    DB.hariIni = data.hariIni || null;
+    if (data.profil) { window.KSU_PROFIL = data.profil; if (window.terapkanProfil) window.terapkanProfil(); }
+    SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); RSN = petaResign(data.resign); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(gantiDaftar(CTT));
+    renderHariIni();
+    buildPeriods();
+    DB_VER++; DB.records = []; DB.names = {}; LOADED = {}; SEEN = {}; JAD = {};
+    TODAY = hariIni();
+    addSheets(data.sheets || {}, []);
+    isiOpsiTahun();
+    isiOpsiPeriode();
+    if (S.periode && !PMAP[S.periode]) S.periode = PKEYS[PKEYS.length - 1] || '';
+    if (DB.periods.length && !DB.periods.some(function (p) { return String(p.y) === S.tahun || String(p.y - 1) === S.tahun; })) S.tahun = String(DB.periods[DB.periods.length - 1].y);
+    $('selTahun').value = S.tahun;
+    updateNames();
+    syncPeriode();
+    LAST_LOAD = Date.now();
+    refresh();
   }
 
   var ANTRI_FRESH = false;
@@ -3622,17 +3807,23 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
     { k: 'perhatian', d: 'Tidak hadir, terlambat, pulang cepat, atau absen belum lengkap',  g: 'Gabungan',    c: 'mix',   l: 'Perlu perhatian',
       t: function (r) { return r.st === 'absen' || r.telat > 0 || r.cepat > 0 || tdkLengkap(r); } }
   ];
-  var SF_MAP = {};
-  SF.forEach(function (f) { SF_MAP[f.k] = f; });
+  var SF_MAP = {}, SF_BIT = {};
+  SF.forEach(function (f, idx) { f._bit = 1 << idx; SF_MAP[f.k] = f; SF_BIT[f.k] = f._bit; });
+  function computeSfMask_(r) {
+    var m = 0;
+    for (var i = 0; i < SF.length; i++) if (SF[i].t(r)) m |= (1 << i);
+    return m;
+  }
 
   function filterStatus(list) {
     if (!S.status.length) return list;
-    var fs = S.status.map(function (k) { return SF_MAP[k]; });
-    return list.filter(function (r) {
-      return S.smode === 'and'
-        ? fs.every(function (f) { return f.t(r); })
-        : fs.some(function (f) { return f.t(r); });
-    });
+    var reqMask = 0;
+    for (var i = 0; i < S.status.length; i++) reqMask |= (SF_BIT[S.status[i]] || 0);
+    if (!reqMask) return list;
+    if (S.smode === 'and') {
+      return list.filter(function (r) { return (r._sfMask & reqMask) === reqMask; });
+    }
+    return list.filter(function (r) { return (r._sfMask & reqMask) !== 0; });
   }
 
   function initStatusFilter() {
@@ -3707,13 +3898,26 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
     for (var j = 0; j < btns.length; j++) btns[j].setAttribute('aria-pressed', btns[j].getAttribute('data-m') === S.smode);
   }
 
+  var _SF_OPTS_CACHE = null;
   function updateSfCounts(base, list) {
-    var opts = $('sfPanel').querySelectorAll('.sf-opt');
-    for (var i = 0; i < opts.length; i++) {
-      var f = SF_MAP[opts[i].querySelector('input').getAttribute('data-k')], n = 0;
-      for (var j = 0; j < base.length; j++) if (f.t(base[j])) n++;
-      opts[i].querySelector('.sf-n').textContent = n;
-      opts[i].classList.toggle('zero', n === 0);
+    var counts = new Int32Array(SF.length);
+    for (var j = 0; j < base.length; j++) {
+      var mask = base[j]._sfMask;
+      for (var b = 0; b < SF.length; b++) if (mask & (1 << b)) counts[b]++;
+    }
+    if (!_SF_OPTS_CACHE) {
+      var rawOpts = $('sfPanel').querySelectorAll('.sf-opt');
+      _SF_OPTS_CACHE = [];
+      for (var i = 0; i < rawOpts.length; i++) {
+        var k = rawOpts[i].querySelector('input').getAttribute('data-k');
+        var idx = SF.indexOf(SF_MAP[k]);
+        _SF_OPTS_CACHE.push({ el: rawOpts[i], numEl: rawOpts[i].querySelector('.sf-n'), idx: idx });
+      }
+    }
+    for (var o = 0; o < _SF_OPTS_CACHE.length; o++) {
+      var item = _SF_OPTS_CACHE[o], n = item.idx >= 0 ? counts[item.idx] : 0;
+      item.numEl.textContent = n;
+      item.el.classList.toggle('zero', n === 0);
     }
     $('sfDone').textContent = S.status.length ? 'Selesai · ' + list.length + ' baris' : 'Selesai';
   }
@@ -3757,7 +3961,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
       return (!S.tahun || r.y == S.tahun) && (!S.bulan || r.m == S.bulan) && (!S.tanggal || r.d == S.tanggal);
     });
     if (S.mode === 'me') list = list.filter(function (r) { return r.nama === S.nama; });
-    else if (S.cari) list = list.filter(function (r) { return r.nama.toLowerCase().indexOf(S.cari) >= 0; });
+    else if (S.cari) list = list.filter(function (r) { return (r._namaLow || r.nama.toLowerCase()).indexOf(S.cari) >= 0; });
 
     function byTgl(a, b) { return a.tgl > b.tgl ? -1 : a.tgl < b.tgl ? 1 : COLL.compare(a.nama, b.nama); }
     list.sort(function (a, b) {
@@ -3765,8 +3969,8 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
       if (S.urut === 'lama') return a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : COLL.compare(a.nama, b.nama);
       if (S.urut === 'telat' || S.urut === 'cepat' || S.urut === 'lembur') return (b[S.urut] - a[S.urut]) || byTgl(a, b);
       if (S.urut === 'masuk' || S.urut === 'masukl') {
-        if (!a.masuk !== !b.masuk) return a.masuk ? -1 : 1;
-        var d = toMin(a.masuk || '0:0') - toMin(b.masuk || '0:0');
+        if ((a._mMin < 0) !== (b._mMin < 0)) return a._mMin >= 0 ? -1 : 1;
+        var d = (a._mMin >= 0 ? a._mMin : 0) - (b._mMin >= 0 ? b._mMin : 0);
         return (S.urut === 'masuk' ? d : -d) || byTgl(a, b);
       }
       return byTgl(a, b);
@@ -4212,6 +4416,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
   function tot(L, k) { return L.reduce(function (s, r) { return s + (r[k] || 0); }, 0); }
   function uniqN(L) { var o = {}; L.forEach(function (r) { o[r.nama] = 1; }); return Object.keys(o).length; }
   function durKerja(r) {
+    if (r._durMin !== undefined) return r._durMin > 0 ? fmtMin(r._durMin) : '';
     if (!r.masuk || !r.pulang) return '';
     var d = toMin(r.pulang) - toMin(r.masuk);
     if (d < 0) d += 24 * 60;
@@ -4585,7 +4790,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
     $('dtBack').onclick = closeDetail;
     $('dtMore').onclick = function () { D.limit += 50; renderDetail(); };
     $('dtExport').onclick = exportCSV;
-    $('dtCari').oninput = function () { D.cari = this.value.trim().toLowerCase(); D.limit = 50; renderDetail(); };
+    var tDtCari = 0; $('dtCari').oninput = function () { var v = this.value.trim().toLowerCase(); clearTimeout(tDtCari); tDtCari = setTimeout(function () { D.cari = v; D.limit = 50; renderDetail(); }, 80); };
     $('dtUrut').onchange = function () { D.urut = this.value; D.limit = 50; renderDetail(); $('dtBody').scrollTop = 0; };
     $('dtView').addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button[data-v]') : null;
@@ -4614,7 +4819,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
   var POST_CACHE = {};
   function apiPost(payload, ok, fail) {
     var cKey = (payload && (payload.action === 'absen' || payload.action === 'info')) ? JSON.stringify(payload) : null;
-    if (!cKey) POST_CACHE = {};   // aksi tulis: buang cache baca
+    if (!cKey) { POST_CACHE = {}; if (typeof KSU_CACHE !== 'undefined') KSU_CACHE.clear(); }   // aksi tulis: buang cache baca
     if (cKey && POST_CACHE[cKey] && Date.now() - POST_CACHE[cKey].t < 60000) { var c = POST_CACHE[cKey].v; setTimeout(function () { ok(c); }, 0); return; }
     function hasil(res) {
       if (res && res.error) { var e = new Error(res.error); e.auth = !!res.auth; e.bisaPaksa = !!res.bisaPaksa; fail(e); }
@@ -4752,7 +4957,10 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
     return r.st === 'izin' && !!r.izBlok && r.izBlok.j === 'Dinas' && r.dow !== 0 && !(r.adj && r.adj.j === 'libur');
   }
 
+  var RK_C = { k: '', v: null };
   function rkHitung() {
+    var ck = DB_VER + '|' + RK.pk;
+    if (RK_C.v && RK_C.k === ck) return RK_C.v;
     var pr = PMAP[RK.pk], per = {};
     DB.records.forEach(function (r) {
       if (r.tgl < pr.s || r.tgl > pr.e) return;
@@ -4779,7 +4987,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
       if (r.cepat) o.cepat++;
       o.lembur += r.lembur || 0;
     });
-    return Object.keys(per).map(function (k) {
+    var out = Object.keys(per).map(function (k) {
       var o = per[k], dasar = o.tepat + o.telatN;
       o.dasar = dasar;
       o.rate = dasar ? o.tepat / dasar : null;
@@ -4795,6 +5003,9 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
       o.mentah = 100 * (RK_BOBOT.tepat * o.kTepat + RK_BOBOT.hadir * o.kHadir + RK_BOBOT.menit * o.kMenit + RK_BOBOT.pulang * o.kPulang + RK_BOBOT.lengkap * o.kLengkap);
       return o;
     });
+    RK_C.k = ck;
+    RK_C.v = out;
+    return out;
   }
 
   /** Skor akhir + peringkat. Dipakai bersama oleh kartu, tabel, dan rincian agar angkanya selalu sama. */
@@ -6702,7 +6913,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
     $('nvRank').onclick = function () { tampilView('rank'); };
     $('rkPer').onchange = function () { RK.pk = $('rkPer').value; RK.semua = { tepat: false, telat: false }; rkSiap(); };
     $('rkMin').onchange = rkRender;
-    $('rkCari').oninput = rkRender;
+    var tRkCari = 0; $('rkCari').oninput = function () { clearTimeout(tRkCari); tRkCari = setTimeout(rkRender, 90); };
     $('rkdTutup').onclick = rkDetailTutup;
     $('rkdBack').addEventListener('mousedown', function (e) { if (e.target === $('rkdBack')) rkDetailTutup(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('rkdBack').hidden) rkDetailTutup(); });
@@ -6794,7 +7005,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbzEfD5iokd
     $('adTRiwayat').onclick = function () { adSetTab('riwayat'); };
     $('adJenis').addEventListener('change', adRender);
     $('adStatus').addEventListener('change', adRender);
-    $('adCari').addEventListener('input', adRender);
+    var tAdCari = 0; $('adCari').addEventListener('input', function () { clearTimeout(tAdCari); tAdCari = setTimeout(adRender, 90); });
     $('adList').addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button[data-a]') : null;
       if (!b) return;
