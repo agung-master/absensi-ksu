@@ -9,7 +9,7 @@
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    Contoh: 'https://script.google.com/macros/s/XXXX/exec'
    ============================================================ */
-window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-22mdCRc-cHV2U4ofpjRzqb3800Eqtbv6QfxS5Z16tq5Mz0xLHRnJhLXtqsdw/exec';
+window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyos1OLGUmubig7k9m43InlAenccEG0jmBWMNuArqspF-zdOdDVGC-q9DWl-5WU90vUyg/exec';
 /* Prefetch: unduhan data awal dimulai SEKARANG, paralel dengan pemuatan CSS/JS halaman (sebelumnya baru mulai setelah seluruh file selesai dibaca). */
 (function () {
   try {
@@ -1202,9 +1202,10 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
   html.theme-animating .panel, html.theme-animating .stat, html.theme-animating .gr, html.theme-animating .per {
     transition: background-color .38s cubic-bezier(.22,1,.36,1), color .28s ease, border-color .35s ease, box-shadow .35s ease !important;
   }
+  header #btnReload:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   header .reload .rel-ic { display: inline-block; transition: transform .42s cubic-bezier(.22,1,.36,1); }
   header .reload:hover:not(:disabled) .rel-ic { transform: rotate(180deg); }
-  header .reload:disabled .rel-ic { animation: v13Spin .9s linear infinite; }
+  header .reload:disabled .rel-ic, header .reload.is-syncing .rel-ic { animation: v13Spin .9s linear infinite; }
 
   /* 2 · menu tempel + kaca buram + indikator yang bergeser */
   .nav { position: sticky; top: 8px; z-index: 80; margin-top: 10px; padding: 5px; gap: 2px; background: var(--glass); border: 1px solid var(--glass-b); border-radius: 14px; box-shadow: var(--sh); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); }
@@ -2248,7 +2249,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
         </g>
       </svg>
     </button>
-    <button type="button" id="btnReload" class="reload" hidden><span class="rel-ic" aria-hidden="true">↻</span> Muat ulang data</button>
+    <button type="button" id="btnReload" class="reload" hidden><span class="rel-ic" aria-hidden="true">↻</span> <span class="rel-tx">Muat ulang data</span></button>
   </header>
 
   <nav class="nav" id="nav" aria-label="Menu utama" hidden>
@@ -2916,9 +2917,17 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   /* localeCompare(..., 'id') membuat objek pembanding baru di setiap perbandingan (lambat untuk ribuan baris); Collator dibuat sekali. */
   var COLL = (window.Intl && Intl.Collator) ? new Intl.Collator('id') : { compare: function (a, b) { return String(a).localeCompare(String(b), 'id'); } };
+  function localHariIni_() {
+    try {
+      return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch (e) {
+      var d = new Date();
+      return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    }
+  }
   function hariIni() {
     if (DB && DB.hariIni && /^\d{4}-\d{2}-\d{2}$/.test(DB.hariIni.tgl || '')) return DB.hariIni.tgl;
-    return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    return localHariIni_();
   }
   var TODAY = hariIni();
 
@@ -3014,11 +3023,33 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
   function toMin(t) { var p = t.split(':'); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); }
 
 
+  var _APP_INITED = false;
+  var RELOAD_SEQ = 0;
+
+  function setReloadBtn_(busy, label, syncing) {
+    var btn = $('btnReload');
+    if (!btn) return;
+    var tx = btn.querySelector('.rel-tx');
+    var txt = label || (busy ? 'Memuat…' : 'Muat ulang data');
+    if (tx) tx.textContent = txt;
+    else btn.innerHTML = '<span class="rel-ic" aria-hidden="true">↻</span> <span class="rel-tx">' + esc(txt) + '</span>';
+    btn.disabled = !!busy;
+    btn.classList.toggle('is-syncing', !!syncing);
+    btn.setAttribute('aria-busy', (busy || syncing) ? 'true' : 'false');
+    if (!busy && !syncing && !label) btn.title = '';
+  }
+
   function showError(e) {
     $('loading').hidden = true;
     var box = $('error');
     box.hidden = false;
-    box.textContent = 'Data belum bisa dimuat: ' + (e && e.message ? e.message : e) + '. Muat ulang halaman, atau hubungi admin jika masalah berlanjut.';
+    box.textContent = 'Data belum bisa dimuat: ' + (e && e.message ? e.message : e) + '. Klik "Muat ulang data" atau hubungi admin jika masalah berlanjut.';
+    var btn = $('btnReload');
+    if (btn) {
+      btn.hidden = false;
+      btn.onclick = function () { muatUlang(false); };
+      setReloadBtn_(false);
+    }
   }
 
   /* Logo perusahaan (bisa ratusan KB) tidak ikut di data awal: dipakai dari simpanan browser bila versinya sama, atau diunduh terpisah SETELAH layar tampil. */
@@ -3045,10 +3076,10 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
     }
   }
 
-  /* === Client Multi-Tier SWR Cache (IndexedDB + Memory + In-Flight Deduplication) === */
+  /* === Client Multi-Tier SWR Cache (IndexedDB + Memory + In-Flight Deduplication + Day-Rollover Guard) === */
   var KSU_CACHE = (function () {
     var DB_NAME = 'ksu_absensi_swr_v1', STORE = 'kv', MEM = {}, MAX_AGE = 24 * 3600 * 1000;
-    var dbP = null;
+    var dbP = null, clearP = Promise.resolve(), cacheEpoch = 0, staleDayDetected = false;
     function buka() {
       if (dbP) return dbP;
       if (!window.indexedDB) return Promise.resolve(null);
@@ -3065,21 +3096,66 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
       });
       return dbP;
     }
+    function isFreshForToday_(k, v) {
+      if (!v || !v.d || Date.now() - v.t >= MAX_AGE) return false;
+      var today = localHariIni_();
+      var itemDay = v.day || '';
+      if (k === 'init') {
+        var dataDay = (v.d.hariIni && /^\d{4}-\d{2}-\d{2}$/.test(v.d.hariIni.tgl || '')) ? v.d.hariIni.tgl : itemDay;
+        if (!itemDay || itemDay !== today || (dataDay && dataDay !== today)) {
+          staleDayDetected = true;
+          return false;
+        }
+        return true;
+      }
+      if (k.indexOf('sh:') === 0) {
+        if (!itemDay || itemDay !== today) {
+          var endDate = v.d.e || '';
+          if (!endDate || endDate >= (itemDay || today)) {
+            staleDayDetected = true;
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+    function hapusKey_(k) {
+      delete MEM[k];
+      try { sessionStorage.removeItem('ksu_swr:' + k); } catch (e) {}
+      buka().then(function (db) {
+        if (!db) return;
+        try { db.transaction(STORE, 'readwrite').objectStore(STORE).delete(k); } catch (e) {}
+      });
+    }
     function get(k) {
+      var myEpoch = cacheEpoch;
       var m = MEM[k];
-      if (m && (Date.now() - m.t < MAX_AGE)) return Promise.resolve(m);
-      return buka().then(function (db) {
+      if (m) {
+        if (isFreshForToday_(k, m)) return Promise.resolve(m);
+        hapusKey_(k);
+        return Promise.resolve(null);
+      }
+      return clearP.then(buka).then(function (db) {
+        if (myEpoch !== cacheEpoch) return null;
         if (!db) {
-          try { var raw = sessionStorage.getItem('ksu_swr:' + k); if (raw) { var p = JSON.parse(raw); if (p && Date.now() - p.t < MAX_AGE) return (MEM[k] = p); } } catch (e) {}
+          try {
+            var raw = sessionStorage.getItem('ksu_swr:' + k);
+            if (raw) {
+              var p = JSON.parse(raw);
+              if (isFreshForToday_(k, p)) return (MEM[k] = p);
+              hapusKey_(k);
+            }
+          } catch (e) {}
           return null;
         }
         return new Promise(function (resolve) {
           try {
             var tx = db.transaction(STORE, 'readonly').objectStore(STORE).get(k);
             tx.onsuccess = function () {
+              if (myEpoch !== cacheEpoch) { resolve(null); return; }
               var v = tx.result;
-              if (v && v.d && Date.now() - v.t < MAX_AGE) { MEM[k] = v; resolve(v); }
-              else resolve(null);
+              if (isFreshForToday_(k, v)) { MEM[k] = v; resolve(v); }
+              else { if (v) hapusKey_(k); resolve(null); }
             };
             tx.onerror = function () { resolve(null); };
           } catch (e) { resolve(null); }
@@ -3087,9 +3163,11 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
       });
     }
     function put(k, d) {
-      var item = { t: Date.now(), d: d };
+      var myEpoch = cacheEpoch;
+      var item = { t: Date.now(), day: localHariIni_(), d: d };
       MEM[k] = item;
-      buka().then(function (db) {
+      clearP.then(buka).then(function (db) {
+        if (myEpoch !== cacheEpoch) return;
         if (!db) {
           try { if (k === 'init') sessionStorage.setItem('ksu_swr:' + k, JSON.stringify(item)); } catch (e) {}
           return;
@@ -3101,20 +3179,34 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
       });
     }
     function clear() {
+      cacheEpoch++;
       MEM = {};
-      buka().then(function (db) {
-        if (!db) return;
-        try { db.transaction(STORE, 'readwrite').objectStore(STORE).clear(); } catch (e) {}
-      });
       try { sessionStorage.removeItem('ksu_swr:init'); } catch (e) {}
+      clearP = clearP.then(buka).then(function (db) {
+        if (!db) return;
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(STORE, 'readwrite');
+            tx.objectStore(STORE).clear();
+            tx.oncomplete = function () { resolve(); };
+            tx.onerror = function () { resolve(); };
+          } catch (e) { resolve(); }
+        });
+      });
+      return clearP;
     }
-    return { get: get, put: put, clear: clear };
+    function consumeStaleDay() {
+      var f = staleDayDetected;
+      staleDayDetected = false;
+      return f;
+    }
+    return { get: get, put: put, clear: clear, consumeStaleDay: consumeStaleDay };
   })();
 
   var INFLIGHT_REQ = {};
   function apiFetchJson_(action, names, fresh) {
     var key = action + ':' + (names ? names.join('|') : '') + ':' + (fresh ? '1' : '0');
-    if (INFLIGHT_REQ[key]) return INFLIGHT_REQ[key];
+    if (!fresh && INFLIGHT_REQ[key]) return INFLIGHT_REQ[key];
     var p;
     if (APPS_SCRIPT_URL) {
       var url = APPS_SCRIPT_URL + (APPS_SCRIPT_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action +
@@ -3136,9 +3228,11 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
     } else {
       p = Promise.reject(new Error('URL Apps Script belum diisi. Isi APPS_SCRIPT_URL di bagian TEMPEL DISINI'));
     }
+    var reqSeq = RELOAD_SEQ;
     p = p.then(function (res) {
-      delete INFLIGHT_REQ[key];
+      if (INFLIGHT_REQ[key] === p) delete INFLIGHT_REQ[key];
       if (res && res.error) throw new Error(res.error);
+      if (!fresh && reqSeq !== RELOAD_SEQ) return res;   // ada muat ulang paksa yang lebih baru: jangan timpa cache dengan hasil lama
       if (action === 'init' && res && res.periods) {
         try { profilSiap(res.profil); } catch (e) {}
         KSU_CACHE.put('init', res);
@@ -3147,7 +3241,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
       }
       return res;
     }, function (err) {
-      delete INFLIGHT_REQ[key];
+      if (INFLIGHT_REQ[key] === p) delete INFLIGHT_REQ[key];
       throw err;
     });
     INFLIGHT_REQ[key] = p;
@@ -3155,25 +3249,28 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
   }
 
   function api(action, names, ok, fail, fresh) {
-    if (fresh) KSU_CACHE.clear();
-    if (action === 'sheets' && !fresh && names && names.length) {
-      Promise.all(names.map(function (n) { return KSU_CACHE.get('sh:' + n).then(function (v) { return { n: n, v: v }; }); })).then(function (hits) {
-        var out = {}, miss = [];
-        hits.forEach(function (h) { if (h.v && h.v.d) out[h.n] = h.v.d; else miss.push(h.n); });
-        if (!miss.length) { ok(out); return; }
-        apiFetchJson_('sheets', miss, false).then(function (res) {
-          for (var k in res) out[k] = res[k];
-          ok(out);
+    var readyP = fresh ? Promise.resolve(KSU_CACHE.clear()) : Promise.resolve();
+    readyP.then(function () {
+      if (action === 'sheets' && !fresh && names && names.length) {
+        Promise.all(names.map(function (n) { return KSU_CACHE.get('sh:' + n).then(function (v) { return { n: n, v: v }; }); })).then(function (hits) {
+          var out = {}, miss = [];
+          hits.forEach(function (h) { if (h.v && h.v.d) out[h.n] = h.v.d; else miss.push(h.n); });
+          if (!miss.length) { ok(out); return; }
+          apiFetchJson_('sheets', miss, false).then(function (res) {
+            for (var k in res) out[k] = res[k];
+            ok(out);
+          }, fail);
         }, fail);
-      });
-      return;
-    }
-    apiFetchJson_(action, names, fresh).then(ok, fail);
+        return;
+      }
+      apiFetchJson_(action, names, fresh).then(ok, fail);
+    });
   }
 
   function sigData_(data) {
     try {
-      return JSON.stringify([data.sheets, data.periods, data.config, data.sesuai, data.izt, data.izn, data.resign, data.ctt, data.tks, data.profil, data.hariIni, hariIni()]);
+      var dTgl = (data && data.hariIni && /^\d{4}-\d{2}-\d{2}$/.test(data.hariIni.tgl || '')) ? data.hariIni.tgl : localHariIni_();
+      return JSON.stringify([data.sheets, data.periods, data.config, data.sesuai, data.izt, data.izn, data.resign, data.ctt, data.tks, data.profil, data.hariIni, dTgl]);
     } catch (e) { return ''; }
   }
 
@@ -3196,16 +3293,21 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
 
   var _SWR_BOOTED = false;
   function mulaiAwal() {
+    var bootSeq = RELOAD_SEQ;
     var netP = apiFetchJson_('init', null, false);
     KSU_CACHE.get('init').then(function (hit) {
+      var staleDay = KSU_CACHE.consumeStaleDay();
+      if (bootSeq !== RELOAD_SEQ) return;
       if (hit && hit.d && hit.d.periods && hit.d.periods.length) {
         _SWR_BOOTED = true;
         LAST_SIG = sigData_(hit.d);
         init(hit.d);
+        setReloadBtn_(false, 'Menyegarkan…', true);
         var btn = $('btnReload');
-        if (btn) { btn.textContent = '↻ Menyegarkan…'; btn.title = 'Memeriksa pembaruan data terbaru di latar belakang'; }
+        if (btn) btn.title = 'Memeriksa pembaruan data terbaru di latar belakang';
         netP.then(function (freshData) {
-          if (btn) { btn.textContent = '↻ Muat ulang data'; btn.title = ''; }
+          if (bootSeq !== RELOAD_SEQ) return;
+          if (!LOADING) setReloadBtn_(false);
           var newSig = sigData_(freshData);
           if (newSig && newSig !== LAST_SIG) {
             LAST_SIG = newSig;
@@ -3215,15 +3317,21 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
           }
           setTimeout(prefetchTetangga_, 400);
         }, function () {
-          if (btn) { btn.textContent = '↻ Muat ulang data'; btn.title = ''; }
+          if (bootSeq !== RELOAD_SEQ) return;
+          if (!LOADING) setReloadBtn_(false);
         });
         return;
       }
-      netP.then(function (data) {
+      var finalP = staleDay ? apiFetchJson_('init', null, true) : netP;
+      finalP.then(function (data) {
+        if (bootSeq !== RELOAD_SEQ) return;
         LAST_SIG = sigData_(data);
         init(data);
         setTimeout(prefetchTetangga_, 400);
-      }, showError);
+      }, function (err) {
+        if (bootSeq !== RELOAD_SEQ) return;
+        showError(err);
+      });
     });
   }
 
@@ -3403,11 +3511,11 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
       LOADING = false;
       addSheets(res, need);
       updateNames();
-      if (ANTRI_FRESH) { ANTRI_FRESH = false; muatUlang(true, true); return; }
+      if (checkAntriFresh_()) return;
       refresh();
     }, function (e) {
       LOADING = false;
-      if (ANTRI_FRESH) { ANTRI_FRESH = false; muatUlang(true, true); return; }
+      if (checkAntriFresh_()) return;
       showError(e);
     });
   }
@@ -3635,6 +3743,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
   })();
 
   function init(data) {
+    _APP_INITED = true;
     DB.periods = data.periods || [];
     DB.config = data.config;
     DB.hariIni = data.hariIni || null;
@@ -3665,10 +3774,12 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
 
     bind();
     initPeriode(latest);
+    $('error').hidden = true;
     $('loading').hidden = true;
     $('app').hidden = false;
     $('nav').hidden = false;
     $('btnReload').hidden = false;
+    setReloadBtn_(false);
     renderHariIni();
     refresh();
   }
@@ -3690,6 +3801,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
     if (data.profil) { window.KSU_PROFIL = data.profil; if (window.terapkanProfil) window.terapkanProfil(); }
     SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); RSN = petaResign(data.resign); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(gantiDaftar(CTT));
     renderHariIni();
+    if (HD.buka) renderDaftarHadir();
     buildPeriods();
     DB_VER++; DB.records = []; DB.names = {}; LOADED = {}; SEEN = {}; JAD = {};
     TODAY = hariIni();
@@ -3703,48 +3815,119 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
     syncPeriode();
     LAST_LOAD = Date.now();
     refresh();
+    if (VIEW === 'rank') rkSiap();
+    if (VIEW === 'form') pmSiapForm();
+    if (VIEW === 'izin') izUbahJenis();
   }
 
   var ANTRI_FRESH = false;
+  var ANTRI_TAMPIL = false;
+  function checkAntriFresh_() {
+    if (!ANTRI_FRESH) return false;
+    var tampil = ANTRI_TAMPIL;
+    ANTRI_FRESH = false;
+    ANTRI_TAMPIL = false;
+    setTimeout(function () { muatUlang(!tampil, true); }, 0);
+    return true;
+  }
+
   function muatUlang(silent, paksa) {
-    var btn = $('btnReload');
     var tampil = silent !== true;                 // tampilkan status "Memuat…" & pesan error
     var fresh = tampil || paksa === true;         // lewati cache server
-    if (LOADING) { if (fresh) ANTRI_FRESH = true; return; }   // sedang memuat: ulangi segar setelah selesai, jangan diabaikan
+    if (LOADING) {
+      if (fresh) {
+        ANTRI_FRESH = true;
+        if (tampil) {
+          ANTRI_TAMPIL = true;
+          setReloadBtn_(true, 'Memuat…');
+          $('error').hidden = true;
+        }
+      }
+      return;
+    }
     LOADING = true;
-    if (tampil) { btn.disabled = true; btn.textContent = '↻ Memuat…'; $('error').hidden = true; }
+    if (fresh) {
+      RELOAD_SEQ++;
+      POST_CACHE = {};
+      window.__initPre = null;
+    }
+    if (tampil) {
+      setReloadBtn_(true, 'Memuat…');
+      $('error').hidden = true;
+    }
 
     function selesai() {
       LOADING = false;
-      btn.disabled = false; btn.textContent = '↻ Muat ulang data';
-      if (ANTRI_FRESH) { ANTRI_FRESH = false; setTimeout(function () { muatUlang(true, true); }, 0); }
+      setReloadBtn_(false);
+      checkAntriFresh_();
     }
     function gagal(e) {
-      selesai();
+      LOADING = false;
+      setReloadBtn_(false);
       if (tampil) showError(e);
+      checkAntriFresh_();
     }
 
     api('init', null, function (data) {
       var awal = data.sheets || {};
-      DB.periods = data.periods || [];
-      DB.config = data.config;
-      DB.hariIni = data.hariIni || null;
-    if (data.profil) { window.KSU_PROFIL = data.profil; if (window.terapkanProfil) window.terapkanProfil(); }
-      SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); RSN = petaResign(data.resign); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(gantiDaftar(CTT));
-      renderHariIni();
-      buildPeriods();
-      var perlu = sheetDilihat().filter(function (n) { return !awal[n]; });
+      if (!_APP_INITED) {
+        LAST_SIG = sigData_(data);
+        LAST_LOAD = Date.now();
+        LOADING = false;
+        init(data);
+        checkAntriFresh_();
+        return;
+      }
+
+      // Hitung sheet periode yang dibutuhkan berdasar daftar periode terbaru tanpa merusak DB aktif terlebih dahulu
+      var tmpPmap = {}, tmpPkeys = [];
+      (data.periods || []).forEach(function (p) {
+        var sy = p.m === 1 ? p.y - 1 : p.y, sm = p.m === 1 ? 12 : p.m - 1, k = pKey(p.y, p.m);
+        tmpPmap[k] = { name: p.name };
+        tmpPkeys.push(k);
+      });
+      var perlu = (S.periode && tmpPmap[S.periode])
+        ? [tmpPmap[S.periode].name]
+        : (data.periods || []).filter(function (p) {
+            var thn = +S.tahun, bln = +S.bulan;
+            if (bln) {
+              var ny = bln === 12 ? thn + 1 : thn, nm = bln === 12 ? 1 : bln + 1;
+              return (p.y === thn && p.m === bln) || (p.y === ny && p.m === nm);
+            }
+            return p.y === thn || (p.y === thn + 1 && p.m === 1);
+          }).map(function (p) { return p.name; });
+      perlu = perlu.filter(function (n) { return !awal[n]; });
 
       function terapkan(tambahan) {
         var semua = {}, k;
         for (k in awal) semua[k] = awal[k];
         for (k in (tambahan || {})) semua[k] = tambahan[k];
-        var sig = '';
-        try { sig = JSON.stringify([semua, data.periods, data.config, data.sesuai, data.izt, data.izn, data.resign, data.ctt, data.tks, data.profil, data.hariIni, hariIni()]); } catch (e) { sig = ''; }
+        var dataSnap = {
+          sheets: semua,
+          periods: data.periods,
+          config: data.config,
+          sesuai: data.sesuai,
+          izt: data.izt,
+          izn: data.izn,
+          resign: data.resign,
+          ctt: data.ctt,
+          tks: data.tks,
+          profil: data.profil,
+          hariIni: data.hariIni
+        };
+        var sig = sigData_(dataSnap);
         if (silent === true && !paksa && sig && sig === LAST_SIG) { LAST_LOAD = Date.now(); selesai(); return; }   // data sama: layar tidak disentuh
         LAST_SIG = sig;
+        DB.periods = data.periods || [];
+        DB.config = data.config;
+        DB.hariIni = data.hariIni || null;
+        if (data.profil) { window.KSU_PROFIL = data.profil; if (window.terapkanProfil) window.terapkanProfil(); }
+        SESUAI = petaSesuai(data.sesuai); IZT = petaSesuai(data.izt); IZN = petaIzin(data.izn); RSN = petaResign(data.resign); CTT = data.ctt || []; TKS = data.tks || { l: [], j: {} }; GANTI = petaSesuai(gantiDaftar(CTT));
         DB_VER++; DB.records = []; DB.names = {}; LOADED = {}; SEEN = {}; JAD = {};   // JAD wajib dikosongkan: jadwal lama yang sudah dihapus/diubah tidak boleh tersisa
         TODAY = hariIni();
+        renderHariIni();
+        if (HD.buka) renderDaftarHadir();
+        buildPeriods();
         addSheets(semua, []);
         isiOpsiTahun();
         isiOpsiPeriode();
@@ -3756,6 +3939,9 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
         LAST_LOAD = Date.now();
         selesai();
         refresh();
+        if (VIEW === 'rank') rkSiap();
+        if (VIEW === 'form') pmSiapForm();
+        if (VIEW === 'izin') izUbahJenis();
       }
 
       if (!perlu.length) { terapkan({}); return; }
@@ -5023,8 +5209,17 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwHR-DSU-2
       if (LOADING) { setTimeout(rkSiap, 400); return; }
       LOADING = true;
       $('rkBody').innerHTML = '<div class="pm-empty">Memuat data periode…</div>';
-      api('sheets', [nm], function (res) { LOADING = false; addSheets(res, [nm]); updateNames(); rkRender(); },
-        function (e) { LOADING = false; $('rkBody').innerHTML = '<div class="pm-err">' + esc(e.message) + '</div>'; });
+      api('sheets', [nm], function (res) {
+        LOADING = false;
+        addSheets(res, [nm]);
+        updateNames();
+        if (checkAntriFresh_()) return;
+        rkRender();
+      }, function (e) {
+        LOADING = false;
+        if (checkAntriFresh_()) return;
+        $('rkBody').innerHTML = '<div class="pm-err">' + esc(e.message) + '</div>';
+      });
       return;
     }
     rkRender();
