@@ -9,7 +9,7 @@
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    Contoh: 'https://script.google.com/macros/s/XXXX/exec'
    ============================================================ */
-window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyos1OLGUmubig7k9m43InlAenccEG0jmBWMNuArqspF-zdOdDVGC-q9DWl-5WU90vUyg/exec';
+window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwJ2HcFM645HVBuVDYTFgJHCo4O5Ntjjs-lTUT6qtL7ItPT8t-mK7W0BcAqsvpa0ACUYQ/exec';
 /* Prefetch: unduhan data awal dimulai SEKARANG, paralel dengan pemuatan CSS/JS halaman (sebelumnya baru mulai setelah seluruh file selesai dibaca). */
 (function () {
   try {
@@ -2939,7 +2939,8 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyos1OLGUm
   var CTT = [];     // catatan periode (tukar libur, pulang cepat, datang lambat); dipakai untuk penandaan lembur, tampilan catatan ada di sheet bulanan
   var TKS = { l: [], j: {} };   // jadwal ganti/tukar shift + jam tiap shift (data saja; tampilan catatan ada di sheet bulanan)
   var RSN = {};   // karyawan resign: kunci nama -> hari terakhir kerja (yyyy-mm-dd)
-  function petaResign(arr) { var o = {}; (arr || []).forEach(function (x) { if (x && x.n && x.t) o[nk(x.n)] = x.t; }); return o; }
+  var MULAI = {};   // kunci nama -> tanggal mulai kerja
+  function petaResign(arr) { var o = {}; MULAI = {}; (arr || []).forEach(function (x) { if (!x || !x.n) return; if (x.t) o[nk(x.n)] = x.t; if (x.m) MULAI[nk(x.n)] = x.m; }); return o; }
   function sudahResign(nama, tgl) { var t = RSN[nk(nama)]; return !!t && tgl > t; }
   var IZN = {};   // semua izin disetujui per nama|tanggal (Dinas, Ijin Tidak Masuk, Ijin Pulang, dst.)
   var IZT = {};   // pengajuan Absensi Terlambat yang disetujui (terlambat pada tanggal itu tidak dihitung)
@@ -3410,7 +3411,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyos1OLGUm
     (data.t || []).forEach(function (x) { TXT[nk(x[0]) + '|' + x[1]] = { j: x[2], k: x[3] || '' }; });
     var empMeta = data.k.map(function (n) {
       DB.names[n] = true;
-      return { nama: n, low: n.toLowerCase(), norm: nk(n), rsnT: RSN[nk(n)] || '' };
+      return { nama: n, low: n.toLowerCase(), norm: nk(n), rsnT: RSN[nk(n)] || '', mulaiT: MULAI[nk(n)] || '' };
     });
     data.r.forEach(function (row) {
       rec[row[0] + '|' + row[1]] = row;
@@ -3432,6 +3433,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbyos1OLGUm
         SEEN[key] = true;
         var row = rec[key];
         if (!row && em.rsnT && tgl > em.rsnT) continue;   // sudah resign: tidak dibuat catatan tidak hadir / belum absen
+        if (!row && em.mulaiT && tgl < em.mulaiT) continue;   // belum mulai kerja
         var r = { nama: nama, _namaLow: em.low, tgl: tgl, y: y, m: m, d: d, dow: dow, masuk: '', pulang: '', _mMin: -1, _pMin: -1, _durMin: 0, telat: 0, lembur: 0, cepat: 0, st: '', mg: false, malam: false, adj: cariSesuai(nama, tgl) };
         r.iz = cariIzinHari(nama, tgl);
         var blok = null;
