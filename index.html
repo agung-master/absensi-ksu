@@ -9,7 +9,7 @@
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    Contoh: 'https://script.google.com/macros/s/XXXX/exec'
    ============================================================ */
-window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwZKnjP5S32LMwcZ6lz9UFBQwdsSUf-12_dYamIuODfG8BRBHsgdaUuZmWCFzOSd0Nilg/exec';
+window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwjN6kqwULJfP7xN-5rqG63nvY0BpBdVq0CHY022fSc-8N5lRCPwhWxRn6Jd2fqxbA7/exec';
 /* Prefetch: unduhan data awal dimulai SEKARANG, paralel dengan pemuatan CSS/JS halaman (sebelumnya baru mulai setelah seluruh file selesai dibaca). */
 (function () {
   try {
@@ -3407,6 +3407,8 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwZKnjP5S3
     DB_VER++;
     var rec = {}, has = {}, maxD = '', lib = {};
     (data.l || []).forEach(function (k) { lib[k] = true; });
+    var NAS = data.n || {}, kerjaNas = {};
+    (data.w || []).forEach(function (k) { kerjaNas[k] = true; });
     (data.j || []).forEach(function (x) { JAD[nk(x[0]) + '|' + x[1]] = x; });
     var TXT = {};   // keterangan teks manual di sheet (Sakit / Cuti / Izin / Dinas / Resign) tanpa scan
     (data.t || []).forEach(function (x) { TXT[nk(x[0]) + '|' + x[1]] = { j: x[2], k: x[3] || '' }; });
@@ -3447,6 +3449,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwZKnjP5S3
         if (!row && em.mulaiT && tgl < em.mulaiT) continue;   // belum mulai kerja
         var r = { nama: nama, _namaLow: em.low, tgl: tgl, y: y, m: m, d: d, dow: dow, masuk: '', pulang: '', _mMin: -1, _pMin: -1, _durMin: 0, telat: 0, lembur: 0, cepat: 0, st: '', mg: false, malam: false, adj: cariSesuai(nama, tgl) };
         r.iz = cariIzinHari(nama, tgl);
+        r.nas = (NAS[tgl] && !kerjaNas[key]) ? NAS[tgl] : '';
         var blok = null;
         for (var bi = 0; bi < r.iz.length; bi++) {
           var jn = r.iz[bi].j;
@@ -3456,7 +3459,8 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwZKnjP5S3
           r.masuk = row[2]; r.pulang = row[3]; r.st = 'hadir';
           if (r.masuk && r.masuk === r.pulang) r.pulang = '';
           if (dow === 0 || lib[key]) hitungMinggu(r); else hitung(r);
-        } else if (blok) { r.st = 'izin'; r.izBlok = blok; }
+        } else if (blok && (!r.nas || blok.j === 'Dinas')) { r.st = 'izin'; r.izBlok = blok; }
+        else if (r.nas) r.st = 'libur';
         else if (TXT[em.norm + '|' + tgl]) { var tx = TXT[em.norm + '|' + tgl]; r.st = 'izin'; r.izBlok = { j: tx.j, k: tx.k, a: '', b: '' }; r.iz = [{ n: nama, t: tgl, j: tx.j, k: tx.k, a: '', b: '' }]; }
         else if (r.adj && r.adj.j === 'libur') r.st = 'libur';
         else if (dow === 0) r.st = 'libur';
@@ -4081,7 +4085,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbwZKnjP5S3
   /* Definisi "hadir" yang SAMA di kartu, grafik, rekap, dan Peringkat:
    * hadir = hari kerja yang dihadiri + Dinas tanpa scan. Masuk saat libur/Minggu (termasuk libur pengganti lembur) dihitung terpisah. */
   function masukLibur(r) { return r.st === 'hadir' && (!!r.mg || !!(r.adj && r.adj.j === 'libur')); }
-  function jenisLibur(r) { return r.adj && r.adj.j === 'libur' ? 'Libur pengganti lembur' : r.dow === 0 ? 'Hari Minggu' : 'Hari libur'; }
+  function jenisLibur(r) { return r.adj && r.adj.j === 'libur' ? 'Libur pengganti lembur' : r.nas ? r.nas : r.dow === 0 ? 'Hari Minggu' : 'Hari libur'; }
   function hadirKerja(r) { return r.st === 'hadir' && !masukLibur(r); }
   function hadirHitung(r) { return hadirKerja(r) || isDinasHari(r); }
   function tdkLengkap(r) { return r.st === 'hadir' && (!r.masuk || !r.pulang) && !(r.tgl === TODAY && r.masuk && !r.pulang); }
