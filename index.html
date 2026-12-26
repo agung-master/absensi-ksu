@@ -9,7 +9,7 @@
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    Contoh: 'https://script.google.com/macros/s/XXXX/exec'
    ============================================================ */
-window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycby9NgCjs5bVxVbV8Y2OwZ1AVOWJJI4KMq7dTb9__lwrntHcTGRdpbYcuhZycmJU4Dl-wA/exec';
+window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxcBiv0d8IfVmv6fxJsdBMpbfgZYfrfHXE6BDpJ_Y9oJB9YXljLM8dlYmB0oiIWr-LN0g/exec';
 /* Prefetch: unduhan data awal dimulai SEKARANG, paralel dengan pemuatan CSS/JS halaman (sebelumnya baru mulai setelah seluruh file selesai dibaca). */
 (function () {
   try {
@@ -3079,7 +3079,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycby9NgCjs5b
 
   /* === Client Multi-Tier SWR Cache (IndexedDB + Memory + In-Flight Deduplication + Day-Rollover Guard) === */
   var KSU_CACHE = (function () {
-    var DB_NAME = 'ksu_absensi_swr_v1', STORE = 'kv', MEM = {}, MAX_AGE = 24 * 3600 * 1000;
+    var DB_NAME = 'ksu_absensi_swr_v1', STORE = 'kv', MEM = {}, MAX_AGE = 60 * 1000;   // simpanan browser hanya dipakai bila berumur < 1 menit (agar data lama tidak tampil)
     var dbP = null, clearP = Promise.resolve(), cacheEpoch = 0, staleDayDetected = false;
     function buka() {
       if (dbP) return dbP;
@@ -3205,6 +3205,13 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycby9NgCjs5b
   })();
 
   var INFLIGHT_REQ = {};
+  var BATAS_TUNGGU_MS = 60000;
+  function batasWaktu_(p) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error('Server terlalu lama merespons. Coba muat ulang.')); }, BATAS_TUNGGU_MS);
+      p.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
   function apiFetchJson_(action, names, fresh) {
     var key = action + ':' + (names ? names.join('|') : '') + ':' + (fresh ? '1' : '0');
     if (!fresh && INFLIGHT_REQ[key]) return INFLIGHT_REQ[key];
@@ -3216,7 +3223,8 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycby9NgCjs5b
       p = (pre
         ? pre.then(function (r) { return r.json(); }).catch(function () { return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }); })
         : fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); })
-      ).catch(function (e) {
+      );
+      p = batasWaktu_(p).catch(function (e) {
         if (e && e.name === 'SyntaxError') throw new Error('Respons server bukan data yang valid. Pastikan Web App di-deploy dengan akses "Anyone" dan URL /exec sudah yang terbaru');
         if (e && e.name === 'TypeError') throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet Anda');
         throw e;
