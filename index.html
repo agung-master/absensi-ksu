@@ -9,7 +9,7 @@
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    Contoh: 'https://script.google.com/macros/s/XXXX/exec'
    ============================================================ */
-window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpTUd4gxh-BnBZtDZa4X2DzqXJ69N0jaoZbvkn0IO3l6oKu9-4XOwcWFc0cI7yhIKTuA/exec';
+window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lniwbHQMZ72TUGvFx8CQOQPdXldvXTSi6hhjb8WDDkkbO64XWPHdqEXU79P6IQ/exec';
 /* Prefetch: unduhan data awal dimulai SEKARANG, paralel dengan pemuatan CSS/JS halaman (sebelumnya baru mulai setelah seluruh file selesai dibaca). */
 (function () {
   try {
@@ -3608,7 +3608,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpTUd4gxh
     var ids = ['hdPanel', 'kdPanel', 'dtPanel'];
     var terkunci = ids.some(function (id) { var e = $(id); return e && !e.hidden; });
     if (!terkunci) {
-      var bk = $('sfBack');
+      var bk = $('sfBackdrop');
       if (bk && !bk.hidden) terkunci = true;
     }
     document.documentElement.style.overflow = terkunci ? 'hidden' : '';
@@ -7011,7 +7011,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpTUd4gxh
     list = list.filter(function (o) {
       if (jn && o.jenis !== jn) return false;
       if (AD.tab === 'riwayat' && st && o.status !== st) return false;
-      if (q && (o.nama + ' ' + o.id).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (String(o.nama || '') + ' ' + String(o.id || '')).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     $('adList').innerHTML = list.length ? list.map(AD.mode === 'izin' ? izKartu : adKartu).join('') :
@@ -7196,7 +7196,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpTUd4gxh
       '<div>Atasan Langsung<div class="ttd"></div>(……………………)</div>' +
       '<div>Admin / HRD<div class="ttd"></div>(' + (o.oleh ? v(o.oleh) : '……………………') + ')</div>' +
       '<div>Mengetahui<div class="ttd"></div>(……………………)</div></div>' +
-      '<div class="pr-foot">Dokumen ini dicetak dari aplikasi Absensi KSU sebagai arsip. No. dokumen ' + v(o.id) + '. Tanggal, jam, dan hasil pemeriksaan diambil otomatis dari data sistem pada saat permohonan diproses.</div>';
+      '<div class="pr-foot">Dokumen ini dicetak dari aplikasi ' + esc(pfNama()) + ' sebagai arsip. No. dokumen ' + v(o.id) + '. Tanggal, jam, dan hasil pemeriksaan diambil otomatis dari data sistem pada saat permohonan diproses.</div>';
 
     $('printArea').innerHTML = h;
     var judul = document.title;
