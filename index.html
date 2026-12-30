@@ -9,7 +9,7 @@
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    Contoh: 'https://script.google.com/macros/s/XXXX/exec'
    ============================================================ */
-window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lniwbHQMZ72TUGvFx8CQOQPdXldvXTSi6hhjb8WDDkkbO64XWPHdqEXU79P6IQ/exec';
+window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbz2ZxLLTiGCn6KV8Ikoi9ZsfBFewiz5wH8lYVOkrzREqFeNJKTH-k7X7-JUJ_-ppSeyxw/exec';
 /* Prefetch: unduhan data awal dimulai SEKARANG, paralel dengan pemuatan CSS/JS halaman (sebelumnya baru mulai setelah seluruh file selesai dibaca). */
 (function () {
   try {
@@ -50,6 +50,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
     --late-soft: #ffe9d6;
     --ot: #4338ca;
     --ot-soft: #e6e5ff;
+    --izin: #6b5b95;
     --early: #be185d;
     --early-soft: #fde4ef;
     --off-soft: #e6ecf6;
@@ -235,6 +236,8 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
   .stat.early b { color: var(--early); }
   .stat.ot { border-top-color: #6366f1; }
   .stat.ot b { color: var(--ot); }
+  .stat.izin { border-top-color: #6b5b95; }
+  .stat.izin b { color: var(--izin); }
 
   .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 16px; }
   .count { color: var(--muted); font-size: 14px; }
@@ -1035,7 +1038,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
   .stats .stat span { display: flex; align-items: center; gap: 7px; }
   .stats .stat span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sc); flex: none; }
   .stats .stat.late { --sc: var(--late); } .stats .stat.early { --sc: var(--early); } .stats .stat.ot { --sc: var(--ot); }
-  .stats .stat.absent { --sc: var(--abs); } .stats .stat.forgot { --sc: var(--gold); } .stats .stat.libur { --sc: #5b7db1; }
+  .stats .stat.absent { --sc: var(--abs); } .stats .stat.forgot { --sc: var(--gold); } .stats .stat.libur { --sc: #5b7db1; } .stats .stat.izin { --sc: var(--izin); }
   .stat:hover { transform: none; border-color: var(--line-2); box-shadow: 0 10px 26px rgba(20,33,61,.10); }
   .stat::after { color: var(--gold-ink); }
 
@@ -1120,7 +1123,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
     --bg: #0a1020; --surface: #121a2c; --ink: #e9edf6; --muted: #9aa6bd; --line: #223049; --line-2: #2f3e5e;
     --brand: #3b5694; --brand-dark: #2d4478; --brand-soft: #1a2540; --gold: #c99a4a; --gold-ink: #e0b873; --gold-soft: rgba(217,176,106,.14);
     --ok: #6fcf9f; --ok-soft: rgba(63,138,106,.22); --late: #f0a561; --late-soft: rgba(240,165,97,.16);
-    --ot: #9aa5f0; --ot-soft: rgba(154,165,240,.16); --early: #f08ab3; --early-soft: rgba(240,138,179,.16);
+    --ot: #9aa5f0; --ot-soft: rgba(154,165,240,.16); --izin: #b8a9e3; --early: #f08ab3; --early-soft: rgba(240,138,179,.16);
     --abs: #f08585; --abs-soft: rgba(240,133,133,.16); --off-soft: rgba(255,255,255,.07); --warn-soft: rgba(255,255,255,.07);
     --glass: rgba(22,31,52,.66); --glass-b: rgba(255,255,255,.09); --field: rgba(255,255,255,.06); --cell: rgba(255,255,255,.035);
     --hover: rgba(255,255,255,.05); --pop: rgba(18,26,44,.92); --pill: #3b5694;
@@ -1619,27 +1622,31 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
   }
   @media (max-width: 420px) { .gr-big b { font-size: 38px; } .gr-main { gap: 14px; } }
 
-  /* ===== Kartu ringkasan di laptop/tablet lebar: 7 kartu selalu satu baris ===== */
+  /* ===== Kartu ringkasan di laptop/tablet lebar: 8 kartu (4x2 di 980-1279px, 1 baris di >=1280px) ===== */
   @media (min-width: 980px) {
-    .stats { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+    .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .stats .stat { padding: 14px 12px 10px; min-width: 0; }
-    .stats .stat b { font-size: clamp(22px, 2.1vw, 30px); white-space: nowrap; }
+    .stats .stat b { font-size: clamp(22px, 2vw, 30px); white-space: nowrap; }
     .stats .stat span { font-size: 13px; gap: 6px; min-width: 0; }
     .stats .stat span::before { width: 7px; height: 7px; }
     .stats .stat small { font-size: 12.5px; overflow-wrap: anywhere; }
     .stats .stat::after { white-space: nowrap; font-size: 11.5px; }
   }
   @media (min-width: 1280px) {
-    .stats { gap: 14px; }
-    .stats .stat { padding: 16px 16px 12px; }
+    .stats { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; }
+    .stats .stat { padding: 14px 12px 10px; }
     .stats .stat span { font-size: 13px; }
   }
+  @media (min-width: 1500px) {
+    .stats { gap: 14px; }
+    .stats .stat { padding: 16px 16px 12px; }
+  }
 
-  /* ===== Kartu ringkasan di HP: 3 kolom x 2 baris ===== */
+  /* ===== Kartu ringkasan di HP: hero + grid 3 kolom ===== */
   @media (max-width: 640px) {
     .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .stats .stat:last-child:nth-child(odd) { grid-column: auto; }
-    .stats .stat:last-child:nth-child(7) { grid-column: 1 / -1; }   /* 7 kartu: 3 + 3 + 1, kartu terakhir selebar baris */
+    .stats .stat:last-child:nth-child(8) { grid-column: 1 / -1; }   /* 8 kartu: hero + 3 + 3 + 1 selebar baris */
     .stats .stat.libur small { display: none; }
     .stats .stat { padding: 10px 10px 8px; min-height: 0; gap: 2px; }
     .stats .stat b { font-size: 22px; white-space: nowrap; }
@@ -1789,12 +1796,13 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
 .stats .stat.late:not(.zero) b   { color: var(--late); }
 .stats .stat.early:not(.zero) b  { color: var(--early); }
 .stats .stat.absent:not(.zero) b { color: var(--abs); }
+.stats .stat.izin:not(.zero) b   { color: var(--izin); }
 .stats .stat.forgot:not(.zero) b { color: var(--gold-ink); }
 .stats .stat.ot:not(.zero) b     { color: var(--ot); }
 
 @media (max-width: 640px) {
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .stats .stat:last-child:nth-child(7) { grid-column: auto; }
+  .stats .stat:last-child:nth-child(8) { grid-column: 1 / -1; }
   .stats .stat {
     position: relative; align-items: flex-start; justify-content: flex-end;
     min-height: 92px; padding: 12px 12px 10px; gap: 2px;
@@ -1885,6 +1893,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
     #tableBox > table:not(.tbl-h) tbody td::before { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
     #tableBox > table:not(.tbl-h) tbody td:first-child { grid-column: 1 / -1; align-items: flex-start; text-align: left; background: none; border-radius: 0; padding: 0 0 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
     #tableBox > table:not(.tbl-h) tbody td:first-child::before { display: none; }
+    #tableBox > table:not(.tbl-h) tbody td:last-child:nth-child(8) { grid-column: 1 / -1; }
   }
 
   /* ============================================================================
@@ -2179,6 +2188,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
   .stats .stat.early  { --sc: #c2417a; }
   .stats .stat.ot     { --sc: #4f46c8; }
   .stats .stat.absent { --sc: #c0392b; }
+  .stats .stat.izin   { --sc: var(--izin); }
   .stats .stat.forgot { --sc: #b8860b; }
   .stats .stat.libur  { --sc: #3f6bb5; }
   .stats .stat.zero span::before { opacity: 1; }
@@ -2992,6 +3002,18 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
   }
   function izLabelKal(j) { return j === 'Dinas' ? 'DINAS' : j === 'Cuti' ? 'CUTI' : j === 'Sakit' ? 'SAKIT' : j === 'Resign' ? 'RESIGN' : 'IJIN'; }
   function izKetDetail(j) { return j === 'Dinas' ? 'dinas' : j === 'Cuti' ? 'cuti' : j === 'Sakit' ? 'sakit' : j === 'Resign' ? 'sudah resign' : 'izin tidak masuk'; }
+  function izKetJenis(j) { return j === 'Cuti' ? 'Cuti' : j === 'Sakit' ? 'Sakit' : j === 'Dinas' ? 'Dinas (libur)' : j === 'Ijin Tidak Masuk' ? 'Ijin Tidak Masuk' : j === 'Resign' ? 'Resign' : 'Izin'; }
+  function izinBreakdown(L) {
+    var o = { ijin: 0, cuti: 0, sakit: 0, dinasLibur: 0 };
+    (L || []).forEach(function (r) {
+      var j = r.izBlok ? r.izBlok.j : '';
+      if (j === 'Cuti') o.cuti++;
+      else if (j === 'Sakit') o.sakit++;
+      else if (j === 'Dinas') o.dinasLibur++;
+      else o.ijin++;
+    });
+    return o;
+  }
   function izTxt(r) { return (r.iz || []).map(izTeks).join('; '); }
   function cariSesuai(nama, tgl) { return cariDi(SESUAI, nama, tgl); }
   function cariIzinTelat(nama, tgl) { return !!cariDi(IZT, nama, tgl); }
@@ -4096,10 +4118,13 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
   function jenisLibur(r) { return r.adj && r.adj.j === 'libur' ? 'Libur pengganti lembur' : r.nas ? r.nas : r.dow === 0 ? 'Hari Minggu' : 'Hari libur'; }
   function hadirKerja(r) { return r.st === 'hadir' && !masukLibur(r); }
   function hadirHitung(r) { return hadirKerja(r) || isDinasHari(r); }
+  function isResignHari(r) { return r.st === 'izin' && !!r.izBlok && r.izBlok.j === 'Resign'; }
+  function isIzinHari(r) { return r.st === 'izin' && !isDinasHari(r) && !isResignHari(r); }
   function tdkLengkap(r) { return r.st === 'hadir' && (!r.masuk || !r.pulang) && !(r.tgl === TODAY && r.masuk && !r.pulang); }
   var SF = [
     { k: 'hadir', d: 'Hari kerja yang dihadiri, termasuk dinas tanpa scan (masuk saat libur dihitung terpisah)', g: 'Kehadiran',   c: 'ok',    l: 'Hadir (hari kerja)',    t: hadirHitung },
     { k: 'absen',      g: 'Kehadiran',   c: 'abs',   l: 'Tidak hadir',           t: function (r) { return r.st === 'absen'; } },
+    { k: 'izin', d: 'Tidak masuk karena izin, cuti, atau sakit (dinas hari kerja dihitung hadir)', g: 'Kehadiran',   c: 'ot',    l: 'Izin / cuti / sakit',   t: isIzinHari },
     { k: 'belum', d: 'Belum ada scan sama sekali hari ini',      g: 'Kehadiran',   c: 'inc',   l: 'Belum absen',           t: function (r) { return r.st === 'belum'; } },
     { k: 'tdklengkap', d: 'Scan masuk atau scan pulang masih kosong', g: 'Kehadiran',   c: 'inc',   l: 'Absen belum lengkap',   t: tdkLengkap },
     { k: 'libur',      g: 'Kehadiran',   c: 'inc',   l: 'Libur',                 t: function (r) { return r.st === 'libur'; } },
@@ -4341,9 +4366,10 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
     var liburMasuk = 0;
     base.forEach(function (r) {
       if (masukLibur(r)) { liburMasuk++; return; }   // masuk saat libur bukan hari kerja: tidak masuk total maupun persentase
+      if (isResignHari(r)) return;
       if (r.st === 'hadir') { if (r.telat > 0) K[1].n++; else if (r.cepat > 0) K[2].n++; else if (isLupa(r)) K[3].n++; else K[0].n++; }
       else if (isDinasHari(r)) K[4].n++;
-      else if (r.st === 'izin') K[5].n++;
+      else if (isIzinHari(r)) K[5].n++;
       else if (r.st === 'absen') K[6].n++;
       else if (r.st === 'belum') K[7].n++;
     });
@@ -4387,21 +4413,35 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
     updateSfCounts(base, list);
     renderGrafik(base);
 
-    var hadir = 0, liburN = 0, absen = 0, telatN = 0, telatM = 0, lemburM = 0, cepatN = 0, lupaN = 0, kerjaN = 0;
+    var hadir = 0, liburN = 0, absen = 0, izinN = 0, izinArr = [], telatN = 0, telatM = 0, lemburM = 0, cepatN = 0, lupaN = 0, kerjaN = 0;
     base.forEach(function (r) {
-      if (!masukLibur(r) && (r.st === 'hadir' || r.st === 'izin' || r.st === 'absen' || r.st === 'belum' || isDinasHari(r))) kerjaN++;
+      if (!masukLibur(r) && !isResignHari(r) && (r.st === 'hadir' || r.st === 'izin' || r.st === 'absen' || r.st === 'belum' || isDinasHari(r))) kerjaN++;
       if (hadirHitung(r)) hadir++;
       if (masukLibur(r)) liburN++;
       if (r.st === 'absen') absen++;
+      if (isIzinHari(r)) { izinN++; izinArr.push(r); }
       if (r.telat) { telatN++; telatM += r.telat; }
       if (r.cepat) cepatN++;
       if (isLupa(r)) lupaN++;
       lemburM += r.lembur;
     });
+    var izinSub = '';
+    if (izinN > 0) {
+      var ib = izinBreakdown(izinArr), ibP = [];
+      if (ib.ijin) ibP.push(ib.ijin + ' izin');
+      if (ib.cuti) ibP.push(ib.cuti + ' cuti');
+      if (ib.sakit) ibP.push(ib.sakit + ' sakit');
+      if (ib.dinasLibur) ibP.push(ib.dinasLibur + ' dinas libur');
+      if (ibP.length > 1) izinSub = ibP.join(' · ');
+      else if (ib.cuti) izinSub = 'Cuti';
+      else if (ib.sakit) izinSub = 'Sakit';
+      else if (ib.dinasLibur) izinSub = 'Dinas (libur)';
+    }
     $('stats').innerHTML =
       statBtn('hadir', 'hadir', hadir, 'Hari hadir', S.mode === 'me' ? 'dari ' + kerjaN + ' hari kerja' : '') +
       statBtn('liburmasuk', 'libur', liburN, 'Masuk di hari libur', '') +
       statBtn('absen', 'absent', absen, 'Tidak hadir', '') +
+      statBtn('izin', 'izin', izinN, 'Izin', izinSub) +
       statBtn('lupa', 'forgot', lupaN, 'Lupa absen', '') +
       statBtn('telat', 'late', telatN, 'Terlambat', telatM ? fmtMin(telatM) : '') +
       statBtn('cepat', 'early', cepatN, 'Pulang cepat', '') +
@@ -4469,9 +4509,10 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
   function renderRekap(list) {
     var g = {};
     list.forEach(function (r) {
-      var x = g[r.nama] || (g[r.nama] = { nama: r.nama, hadir: 0, absen: 0, tn: 0, tm: 0, cn: 0, lm: 0 });
+      var x = g[r.nama] || (g[r.nama] = { nama: r.nama, hadir: 0, absen: 0, izin: 0, tn: 0, tm: 0, cn: 0, lm: 0 });
       if (hadirHitung(r)) x.hadir++;
       if (r.st === 'absen') x.absen++;
+      if (isIzinHari(r)) x.izin++;
       if (r.telat) { x.tn++; x.tm += r.telat; }
       if (r.cepat) x.cn++;
       x.lm += r.lembur;
@@ -4479,10 +4520,10 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
     var rows = Object.keys(g).map(function (k) { return g[k]; })
       .sort(function (a, b) { return COLL.compare(a.nama, b.nama); });
 
-    var h = '<table><thead><tr><th>Nama</th><th class="num">Hari hadir</th><th class="num">Tidak hadir</th><th class="num">Terlambat</th>' +
+    var h = '<table><thead><tr><th>Nama</th><th class="num">Hari hadir</th><th class="num">Tidak hadir</th><th class="num">Izin</th><th class="num">Terlambat</th>' +
             '<th class="num">Menit terlambat</th><th class="num">Pulang cepat</th><th class="num">Total lembur</th></tr></thead><tbody>';
     rows.forEach(function (x) {
-      h += '<tr><td data-label="Nama">' + esc(x.nama) + '</td><td class="num" data-label="Hari hadir">' + x.hadir + '</td><td class="num" data-label="Tidak hadir">' + x.absen + '</td><td class="num" data-label="Terlambat">' + x.tn + '×</td>' +
+      h += '<tr><td data-label="Nama">' + esc(x.nama) + '</td><td class="num" data-label="Hari hadir">' + x.hadir + '</td><td class="num" data-label="Tidak hadir">' + x.absen + '</td><td class="num" data-label="Izin">' + x.izin + '</td><td class="num" data-label="Terlambat">' + x.tn + '×</td>' +
            '<td class="num" data-label="Menit terlambat">' + fmtMin(x.tm) + '</td><td class="num" data-label="Pulang cepat">' + x.cn + '×</td><td class="num" data-label="Total lembur">' + fmtMin(x.lm) + '</td></tr>';
     });
     $('tableBox').innerHTML = h + '</tbody></table>';
@@ -4805,6 +4846,35 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
       ct: function () { return ''; },
       sum: function (L) { var d = {}; L.forEach(function (r) { d[r.tgl] = 1; }); return [['Total tidak hadir', L.length + ' hari'], ['Tanggal berbeda', Object.keys(d).length]]; }
     },
+    izin: {
+      t: 'Izin', col: '#6b5b95', chip: 'izn',
+      d: 'Hari kerja tanpa scan karena izin tidak masuk, cuti, atau sakit (termasuk keterangan teks manual di sheet). Dinas hari kerja tanpa scan dihitung di "Hari hadir".',
+      test: isIzinHari,
+      cols: [['Jenis', '', function (r) { return '<span class="chip izn">' + esc(r.izBlok ? izKetJenis(r.izBlok.j) : 'Izin') + '</span>'; }],
+             ['Keterangan', '', function (r) {
+               var notes = [], bk = r.izBlok && r.izBlok.k ? r.izBlok.k : '';
+               if (bk) notes.push(bk);
+               (r.iz || []).forEach(function (x) {
+                 if (x !== r.izBlok && x.k && x.k !== bk) notes.push(izTeks(x));
+               });
+               return notes.length ? esc(notes.join('; ')) : DASH;
+             }]],
+      ct: function (r) { return r.izBlok ? ' · ' + izKetDetail(r.izBlok.j) : ''; },
+      aggL: 'Rincian',
+      agg: function (a) {
+        var o = izinBreakdown(a), p = [];
+        if (o.ijin) p.push(o.ijin + ' izin');
+        if (o.cuti) p.push(o.cuti + ' cuti');
+        if (o.sakit) p.push(o.sakit + ' sakit');
+        if (o.dinasLibur) p.push(o.dinasLibur + ' dinas libur');
+        return p.join(' · ') || '–';
+      },
+      sum: function (L) {
+        var o = izinBreakdown(L), out = [['Total hari izin', L.length + ' hari'], ['Izin tidak masuk', o.ijin], ['Cuti', o.cuti], ['Sakit', o.sakit]];
+        if (o.dinasLibur) out.push(['Dinas di hari libur', o.dinasLibur]);
+        return out;
+      }
+    },
     lupa: {
       t: 'Belum absen', col: '#b8893b', chip: 'forgot',
       d: 'Hari hadir tetapi scan masuk atau scan pulang kosong (lupa absen), serta hari ini bila belum scan sama sekali. Scan pulang hari ini yang masih berjalan tidak dihitung.',
@@ -5073,7 +5143,7 @@ window.APPS_SCRIPT_URL_CFG = 'https://script.google.com/macros/s/AKfycbxpYhu0lni
     L.slice().sort(function (a, b) {
       return a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : COLL.compare(a.nama, b.nama);
     }).forEach(function (r) {
-      var statusTxt = r.st === 'hadir' ? (r.mg ? 'Hadir (libur)' : 'Hadir') : (r.st === 'absen' ? 'Tidak hadir' : (r.st === 'belum' ? 'Belum absen' : (r.st === 'izin' ? 'Izin / dinas' : 'Libur')));
+      var statusTxt = r.st === 'hadir' ? (r.mg ? 'Hadir (libur)' : 'Hadir') : (r.st === 'absen' ? 'Tidak hadir' : (r.st === 'belum' ? 'Belum absen' : (r.st === 'izin' ? (isDinasHari(r) ? 'Dinas' : isResignHari(r) ? 'Resign' : (r.izBlok && r.izBlok.j === 'Dinas' ? 'Dinas (libur)' : r.izBlok && r.izBlok.j === 'Cuti' ? 'Cuti' : r.izBlok && r.izBlok.j === 'Sakit' ? 'Sakit' : 'Izin')) : 'Libur')));
       rows.push([r.tgl, r.nama, r.masuk || '', r.pulang || '',
                  r.telat || 0, r.cepat || 0, r.lembur || 0, statusTxt, chipsTxt(r)]);
     });
